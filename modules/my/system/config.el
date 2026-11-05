@@ -23,3 +23,5 @@
 
 ;; AI agents and external tools rewrite files under us; keep buffers fresh.
 (global-auto-revert-mode 1)
+
+(load! "remote")
