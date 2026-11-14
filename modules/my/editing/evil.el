@@ -53,3 +53,16 @@
         :nvm "l"      #'evil-previous-visual-line
         :nvm "<down>" #'evil-next-visual-line
         :nvm "<up>"   #'evil-previous-visual-line))
+
+(map! :leader
+      :desc "Half page down" "k"      #'evil-scroll-down
+      :desc "Half page up"   "l"      #'evil-scroll-up
+      :desc "Half page down" "<down>" #'evil-scroll-down
+      :desc "Half page up"   "<up>"   #'evil-scroll-up)
+
+(defvar-keymap +editing-scroll-repeat-map
+  :repeat t
+  "k" #'evil-scroll-down
+  "l" #'evil-scroll-up)
+
+(repeat-mode 1)
