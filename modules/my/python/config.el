@@ -9,7 +9,7 @@
 
 (defun +python/toggle-repl ()
   (interactive)
-  (if (eq major-mode 'inferior-python-mode)
+  (if (derived-mode-p 'inferior-python-mode)
       (when (window-live-p +python--last-window)
         (select-window +python--last-window))
     (setq +python--last-window (selected-window))
@@ -24,14 +24,14 @@
 
   (map! :leader :desc "Toggle Python REPL" "o z" #'+python/toggle-repl)
 
-  (map! :map python-mode-map
-        :leader
-        :prefix ("r" . "refactor")
-        :desc "Extract variable" "v" #'lsp-extract-variable
-        :desc "Extract method"   "m" #'lsp-extract-method
-        :desc "Inline variable"  "i" #'lsp-inline-variable
-        :desc "Rename symbol"    "r" #'lsp-rename
-        :desc "Organize imports" "o" #'lsp-organize-imports))
+  (map! :localleader
+        :map python-mode-map
+        (:prefix ("r" . "refactor")
+         :desc "Extract variable" "v" #'lsp-extract-variable
+         :desc "Extract method"   "m" #'lsp-extract-method
+         :desc "Inline variable"  "i" #'lsp-inline-variable
+         :desc "Rename symbol"    "r" #'lsp-rename
+         :desc "Organize imports" "o" #'lsp-organize-imports)))
 
 (after! lsp-pylsp
   (setq lsp-pylsp-plugins-rope-completion-enabled t

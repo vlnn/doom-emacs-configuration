@@ -10,6 +10,7 @@
         denote-prompts         '(title keywords)))
 
 (use-package! denote-projectile-notes
+  :when (locate-library "denote-projectile-notes")
   :after (denote projectile)
   :config
   (map! :leader

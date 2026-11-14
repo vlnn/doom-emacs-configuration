@@ -1,6 +1,6 @@
 ;;; my/vc/config.el -*- lexical-binding: t; -*-
 
-(map! :leader :desc "Blame this line" "g l" #'why-this)
+(map! :leader :desc "Blame this line" "g w" #'why-this)
 
 (after! magit
   (magit-todos-mode 1)

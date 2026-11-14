@@ -40,13 +40,25 @@
   (dape-continue (dape--live-connection 'last t))
   (run-with-timer 0.5 nil #'dape-breakpoint-toggle))
 
+(defun +dape--config-for (file function)
+  "How to debug FILE with point in FUNCTION: pytest for a test file, else the file; nil without a file."
+  (cond ((null file) nil)
+        ((+dape--test-file-p file) (+dape--pytest-config (+dape--pytest-node-id file function)))
+        (t (+dape--program-config file))))
+
+(defun +dape--python-buffer-p ()
+  (derived-mode-p 'python-base-mode))
+
+(defun +dape--smart-config ()
+  (and (+dape--python-buffer-p)
+       (+dape--config-for (buffer-file-name) (which-function))))
+
 (defun +dape/smart-debug ()
-  "Run pytest under debugpy if the buffer looks like a test file, otherwise launch the file."
+  "In a Python file, pytest under debugpy for a test file, else launch the file; elsewhere, plain `dape'."
   (interactive)
-  (let ((file (buffer-file-name)))
-    (dape (if (+dape--test-file-p file)
-              (+dape--pytest-config (+dape--current-pytest-target))
-            (+dape--program-config file)))))
+  (if-let* ((config (+dape--smart-config)))
+      (dape config)
+    (call-interactively #'dape)))
 
 (after! dape
   (remove-hook 'dape-start-hook #'dape-info)
@@ -59,6 +71,6 @@
         (alist-get 'debugpy-pytest dape-configs) (+dape--pytest-config)))
 
 (map! :leader
-      :desc "Debug test at point" "d t" #'+dape/debugpy-pytest-at-point
+      :desc "Debug test at point" "d T" #'+dape/debugpy-pytest-at-point
       :desc "Go to line"          "d g" #'+dape/continue-to-line
       :desc "Smart debug"         "d d" #'+dape/smart-debug)

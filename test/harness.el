@@ -4,7 +4,7 @@
 (require 'ert)
 
 (defconst +test-unloadable
-  '("modules/my/editing/keychords.el")
+  '()
   "Config files that call a package at top level and so cannot load under the stubs.")
 
 (defun +test--loadable-p (file root)

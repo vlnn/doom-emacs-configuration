@@ -2,15 +2,16 @@
 
 (load! "avy-functions")
 
+(custom-set-faces!
+  '(avy-lead-face-0 :foreground "black" :background "yellow green")
+  '(avy-lead-face   :foreground "black" :background "lime green"))
+
 (after! avy
   (setq avy-all-windows t
         avy-single-candidate-jump nil
         avy-timeout-seconds 0.7
         ;; don't use home row for avy mappings — those are for the dispatch alist below
         avy-keys '(?a ?s ?d ?f ?g ?h ?j ?k ?l))
-
-  (set-face-attribute 'avy-lead-face-0 nil :foreground "black" :background "yellow green")
-  (set-face-attribute 'avy-lead-face   nil :foreground "black" :background "lime green")
 
   (avy-setup-default)
 

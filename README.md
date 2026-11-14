@@ -21,14 +21,14 @@ holds the variables you set, the hooks, the keys and the `after!` blocks.
 | `editing` | corfu/abbrev, `jkl;` evil layout, key chords, avy actions, projectile, small editing packages |
 | `casual` | casual transient menus |
 | `lsp` | global lsp-mode settings, flycheck, jsonian |
-| `python` | uv REPL, pylsp, dape (`SPC d d` smart debug) |
+| `python` | uv REPL, pylsp, dape (`SPC d d` smart debug in Python, plain `dape` elsewhere; `SPC d T` test at point), refactors under `SPC m r` |
 | `ai` | llama-server backend, gptel, `overlay.el` (text beside code), `annotate.el` (`SPC e a`), `summarize.el` (`SPC e b`), `implement.el` (`SPC o l i`), `flymake.el` (AI review beside the code, `SPC o l r`), aider, ai-code, opencode, pilish (`SPC 3`) and hax (`SPC 4`) in `pi.el`, `trust.el`, `jail.el` + `agent.sb` |
 | `notes` | denote |
 | `tasks` | per-repo `tasks.org`: `agenda.el` (Board and views), `branches.el` (the block), `worktree.el`, `flow.el` (next, review, test, done, abort), `plan.el` (the plan gate), `menu.el`; capture, start and `+tasks/init` in `config.el` |
 | `apl`, `forth` | language setups mirroring Doom's cider wiring |
 | `lua` | lua-mode REPL run by `evaluator.lua` (not `lua -i`) with inline results, file-based interrupts, cider-shaped localleader, busted runners; LÖVE games run the REPL in-game |
 | `dirvish` | dired/dirvish |
-| `vc` | magit-todos, magit-delta, why-this, github-explorer |
+| `vc` | magit-todos, magit-delta, why-this (`SPC g w`), github-explorer |
 | `snippets` | yasnippet helpers (`+snippets-body`, `SPC i w` wraps the region's lines in a snippet); snippet files stay in `snippets/` |
 
 Adding a feature = new directory + one line in `init.el`; removing one is the

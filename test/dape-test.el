@@ -37,3 +37,28 @@
                    (nil "/p/test_x.py" "point outside any function: the whole file")))
     (ert-info ((format "pytest node id should handle %s" why))
       (should (equal expected (+dape--pytest-node-id "/p/test_x.py" function))))))
+
+(ert-deftest +dape--config-for/picks-the-launch-by-file ()
+  (pcase-dolist (`(,file ,function ,key ,expected ,why)
+                 '(("/p/test_x.py" "test_a" :args ["/p/test_x.py::test_a"] "a test file: pytest on the test at point")
+                   ("/p/test_x.py" nil :args ["/p/test_x.py"] "a test file with point outside any test: the whole file")
+                   ("/p/x.py" "main" :program "/p/x.py" "any other file: the file itself")))
+    (ert-info ((format "smart debug should handle %s" why))
+      (should (equal expected (plist-get (+dape--config-for file function) key))))))
+
+(ert-deftest +dape--config-for/no-file-gives-no-config ()
+  (ert-info ("a buffer without a file should have no config, so plain dape takes over")
+    (should-not (+dape--config-for nil nil))))
+
+(ert-deftest +dape--smart-config/python-buffers-only ()
+  (pcase-dolist (`(,python-p ,expected ,why)
+                 '((t "/p/x.py" "a Python buffer should get the smart config")
+                   (nil nil "any other buffer should get none, so plain dape takes over")))
+    (cl-letf (((symbol-function '+dape--python-buffer-p) (lambda () python-p))
+              ((symbol-function 'which-function) #'ignore))
+      (with-temp-buffer
+        (setq buffer-file-name "/p/x.py")
+        (ert-info (why)
+          (should (equal expected (plist-get (+dape--smart-config) :program))))
+        (set-buffer-modified-p nil)
+        (setq buffer-file-name nil)))))
