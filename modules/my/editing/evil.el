@@ -25,8 +25,9 @@
       "k"     #'evil-window-down
       "l"     #'evil-window-up
       ";"     #'evil-window-right
-      "C-h"   #'+evil/window-move-left
+      "C-j"   #'+evil/window-move-left
       "C-k"   #'+evil/window-move-down
+      "C-l"   #'+evil/window-move-up
       "C-;"   #'+evil/window-move-right)
 
 (map! :map (minibuffer-mode-map vertico-map)
