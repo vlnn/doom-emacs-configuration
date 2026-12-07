@@ -24,6 +24,7 @@ holds the variables you set, the hooks, the keys and the `after!` blocks.
 | `python` | uv REPL, pylsp, dape (`SPC d d` smart debug in Python, plain `dape` elsewhere; `SPC d T` test at point), refactors under `SPC m r` |
 | `ai` | llama-server backend, gptel, `overlay.el` (text beside code), `annotate.el` (`SPC e a`), `summarize.el` (`SPC e b`), `implement.el` (`SPC o l i`), `flymake.el` (AI review beside the code, `SPC o l r`), aider, ai-code, opencode, pilish (`SPC 3`) and hax (`SPC 4`) in `pi.el`, `trust.el`, `jail.el` + `agent.sb` |
 | `notes` | denote |
+| `obsidian` | obsidian.el on the vault `+obsidian-vault` names in `secrets.el` (off when unset or missing); entry points on `SPC n j/k/i`, the rest on `SPC m` inside vault notes; `#tag` completion through corfu |
 | `tasks` | per-repo `tasks.org`: `agenda.el` (Board and views), `branches.el` (the block), `worktree.el`, `flow.el` (next, review, test, done, abort), `plan.el` (the plan gate), `menu.el`; capture, start and `+tasks/init` in `config.el` |
 | `pasta` | loads [pasta-system](https://github.com/vlnn/pasta-system) from `~/src/pasta-system` when it is there and turns on `pasta-mode`: the engine behind the Alfred `t`, `p`, `s`, `n` lists |
 | `apl`, `forth` | language setups mirroring Doom's cider wiring |

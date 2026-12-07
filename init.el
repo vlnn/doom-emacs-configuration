@@ -208,6 +208,7 @@
        python            ; uv REPL, pylsp, dape
        ai                ; llama-server + gptel, annotate, aider, ai-code, opencode
        notes             ; denote
+       obsidian          ; obsidian.el on the vault named in secrets.el
        tasks             ; tasks.org agenda views, branches block, idea capture
        pasta             ; pasta-system: tasks, snippets, links, notes for Alfred
        apl               ; gnu-apl-mode + ride-apl
