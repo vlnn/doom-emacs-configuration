@@ -9,7 +9,7 @@
 (disable-packages!
  anaconda-mode
  company-anaconda
- lsp-python-ms       ; prefer pylsp
+  lsp-python-ms                         ; j prefer pylsp
  nose                ; prefer pytest
  pipenv)             ; prefer uv
 

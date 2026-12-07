@@ -51,7 +51,7 @@
        vi-tilde-fringe   ; fringe tildes to mark beyond EOB
        ;;window-select     ; visually switch windows
        workspaces        ; tab emulation, persistence & separate workspaces
-       ;;zen               ; distraction-free coding or writing
+       zen               ; distraction-free coding or writing
 
        :editor
        (evil +everywhere); come to the dark side, we have cookies
@@ -209,6 +209,7 @@
        ai                ; llama-server + gptel, annotate, aider, ai-code, opencode
        notes             ; denote
        tasks             ; tasks.org agenda views, branches block, idea capture
+       pasta             ; pasta-system: tasks, snippets, links, notes for Alfred
        apl               ; gnu-apl-mode + ride-apl
        forth
        lua               ; cider-style REPL eval, busted
