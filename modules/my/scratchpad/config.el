@@ -2,6 +2,7 @@
 
 (defvar org-agenda-window-setup)
 (defvar dirvish-default-layout)
+(defvar dirvish-hide-details)
 
 (defvar +scratchpad-homes
   '(("scratch-agenda" . +scratchpad--board)
@@ -95,6 +96,13 @@
 
 (defun +scratchpad--files-frame-p ()
   (equal "scratch-files" (+scratchpad--frame-name (selected-frame))))
+
+;; Dirvish shows `ls -l' details outside its full-frame layout, so in the two-pane view.
+(defun +scratchpad--hide-details-h ()
+  (when (+scratchpad--files-frame-p)
+    (setq-local dirvish-hide-details t)))
+
+(add-hook 'dired-mode-hook #'+scratchpad--hide-details-h)
 
 (defun +scratchpad--three-panes-p ()
   (and-let* ((session (dirvish-curr)))

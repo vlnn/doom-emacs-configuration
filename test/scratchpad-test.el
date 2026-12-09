@@ -289,3 +289,23 @@
         (+scratchpad/tab)
         (ert-info ((format "TAB in %s with three panes %s should run %s" frame three-panes expected))
           (should (equal (list expected) calls)))))))
+
+(defvar dirvish-hide-details)
+
+(ert-deftest +scratchpad--hide-details-h/hides-details-only-in-the-files-scratchpad ()
+  (dolist (case '(("scratch-files" t) ("doom" nil) ("scratch-calc" nil)))
+    (pcase-let ((`(,frame ,hidden) case)
+                (dirvish-hide-details '(dirvish dirvish-side)))
+      (with-temp-buffer
+        (cl-letf (((symbol-function '+scratchpad--frame-name) (lambda (_frame) frame)))
+          (+scratchpad--hide-details-h))
+        (ert-info ((format "a listing made in %s should %shide its details" frame (if hidden "" "not ")))
+          (should (eq hidden (eq t dirvish-hide-details))))
+        (ert-info ((format "a listing made in %s should %shave its own setting" frame (if hidden "" "not ")))
+          (should (eq hidden (and (local-variable-p 'dirvish-hide-details) t)))))
+      (ert-info ((format "a listing made in %s should leave the global setting alone" frame))
+        (should (equal '(dirvish dirvish-side) dirvish-hide-details))))))
+
+(ert-deftest +scratchpad--hide-details-h/runs-for-every-listing ()
+  (ert-info ("new directory listings should pass through the scratchpad's details hook")
+    (should (memq #'+scratchpad--hide-details-h dired-mode-hook))))

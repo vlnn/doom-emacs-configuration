@@ -83,7 +83,9 @@ current directory and preview a third of the frame each. Inside it:
 | `TAB` | in two-pane mode go to the other listing; otherwise toggle a subtree, as everywhere else |
 | `F5` / `F6` | copy / move the marked files or the one at point; with two listings the other one is the suggested target. These two work in every dirvish buffer |
 
-Going home (`:q`, `+scratchpad/home`) brings the three panes back.
+Listings in this frame hide their `ls -l` details in both views, leaving icon,
+name and size; `(` shows them for the listing at hand. Going home (`:q`,
+`+scratchpad/home`) brings the three panes back.
 
 Called again, `+scratchpad/agenda` and friends focus the frame they already
 have and run nothing. From outside Emacs:
