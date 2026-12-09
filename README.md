@@ -74,6 +74,17 @@ whichever are missing, without taking the focus), and they stay:
   leaves the frame on another buffer.
 - `+scratchpad/close` really deletes the frame.
 
+The files frame has its own dirvish layout, `+scratchpad-files-layout`: parent,
+current directory and preview a third of the frame each. Inside it:
+
+| key | does |
+|---|---|
+| `M-t` | switch between the three panes and two listings side by side, as in Midnight Commander (`+scratchpad/toggle-two-panes`; refuses in any other frame) |
+| `TAB` | in two-pane mode go to the other listing; otherwise toggle a subtree, as everywhere else |
+| `F5` / `F6` | copy / move the marked files or the one at point; with two listings the other one is the suggested target. These two work in every dirvish buffer |
+
+Going home (`:q`, `+scratchpad/home`) brings the three panes back.
+
 Called again, `+scratchpad/agenda` and friends focus the frame they already
 have and run nothing. From outside Emacs:
 

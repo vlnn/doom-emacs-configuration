@@ -1,12 +1,16 @@
 ;;; my/scratchpad/config.el -*- lexical-binding: t; -*-
 
 (defvar org-agenda-window-setup)
+(defvar dirvish-default-layout)
 
 (defvar +scratchpad-homes
   '(("scratch-agenda" . +scratchpad--board)
     ("scratch-calc"   . full-calc)
-    ("scratch-files"  . dirvish))
+    ("scratch-files"  . +scratchpad--files))
   "Frame name to the command showing that scratchpad's home view.")
+
+(defvar +scratchpad-files-layout '(1 0.33 0.33)
+  "Dirvish layout of the files scratchpad: parent, current and preview a third each.")
 
 (defvar +scratchpad--closing nil
   "Non-nil while a scratchpad frame is being deleted on purpose.")
@@ -83,6 +87,49 @@
   (let ((org-agenda-window-setup 'only-window))
     (+tasks/board)))
 
+(defun +scratchpad--files ()
+  (let ((dirvish-default-layout +scratchpad-files-layout))
+    (dirvish)))
+
+(defun +scratchpad--files-frame-p ()
+  (equal "scratch-files" (+scratchpad--frame-name (selected-frame))))
+
+(defun +scratchpad--three-panes-p ()
+  (and-let* ((session (dirvish-curr)))
+    (dv-curr-layout session)))
+
+(defun +scratchpad--enter-two-panes ()
+  (dirvish-layout-toggle)
+  (split-window-right))
+
+(defun +scratchpad--leave-two-panes ()
+  (delete-other-windows)
+  (dirvish-layout-toggle))
+
+(defun +scratchpad/toggle-two-panes ()
+  "Switch the files scratchpad between three panes and two listings side by side."
+  (interactive)
+  (unless (+scratchpad--files-frame-p)
+    (user-error "Two panes are for the scratch-files frame"))
+  (if (+scratchpad--three-panes-p)
+      (+scratchpad--enter-two-panes)
+    (+scratchpad--leave-two-panes)))
+
+(defun +scratchpad/tab ()
+  "Go to the other listing in the two-pane files scratchpad, else toggle a subtree."
+  (interactive)
+  (if (and (+scratchpad--files-frame-p) (not (+scratchpad--three-panes-p)))
+      (other-window 1)
+    (dirvish-subtree-toggle)))
+
+;; Runs after my/dirvish's own bindings, whose TAB this takes over.
+(after! dirvish
+  (map! :map dirvish-mode-map
+        :n "M-t"  #'+scratchpad/toggle-two-panes
+        :n "TAB"  #'+scratchpad/tab
+        :n "<f5>" #'dired-do-copy
+        :n "<f6>" #'dired-do-rename))
+
 (defun +scratchpad/open-all ()
   "Make every scratchpad frame that is missing, leaving the focus where it was."
   (interactive)
@@ -115,6 +162,6 @@
   (+scratchpad--open "scratch-calc"))
 
 (defun +scratchpad/files ()
-  "Open dirvish in its own frame, titled scratch-files."
+  "Open dirvish, three equal panes, in its own frame, titled scratch-files."
   (interactive)
   (+scratchpad--open "scratch-files"))
