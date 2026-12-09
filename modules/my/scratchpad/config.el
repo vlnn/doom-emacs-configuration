@@ -9,8 +9,17 @@
   (seq-find (lambda (frame) (equal name (+scratchpad--frame-name frame)))
             (frame-list)))
 
+(defun +scratchpad--window-system ()
+  (or window-system
+      (seq-find #'featurep '(ns mac pgtk x w32))))
+
+;; A daemon's selected frame is its terminal, so `make-frame' must be told to go graphical.
+(defun +scratchpad--frame-parameters (name graphics)
+  `((name . ,name)
+    ,@(when graphics `((window-system . ,graphics)))))
+
 (defun +scratchpad--make-frame (name command)
-  (let ((frame (make-frame `((name . ,name)))))
+  (let ((frame (make-frame (+scratchpad--frame-parameters name (+scratchpad--window-system)))))
     (with-selected-frame frame
       (funcall command))
     frame))

@@ -23,6 +23,23 @@
     (ert-info ("a name no frame carries should give nil")
       (should-not (+scratchpad--find-frame "scratch-agenda")))))
 
+(ert-deftest +scratchpad--frame-parameters/names-the-frame-and-its-window-system ()
+  (dolist (case '((ns  ((name . "scratch-calc") (window-system . ns)))
+                  (x   ((name . "scratch-calc") (window-system . x)))
+                  (nil ((name . "scratch-calc")))))
+    (pcase-let ((`(,graphics ,expected) case))
+      (ert-info ((format "window system %s should give the parameters %S" graphics expected))
+        (should (equal expected (+scratchpad--frame-parameters "scratch-calc" graphics)))))))
+
+(ert-deftest +scratchpad--window-system/falls-back-to-the-one-emacs-was-built-with ()
+  (cl-letf (((symbol-function 'featurep) (lambda (feature &rest _) (eq feature 'ns))))
+    (let ((window-system nil))
+      (ert-info ("a daemon without a graphical frame should use the built-in window system")
+        (should (eq 'ns (+scratchpad--window-system)))))
+    (let ((window-system 'x))
+      (ert-info ("a graphical frame should keep its own window system")
+        (should (eq 'x (+scratchpad--window-system)))))))
+
 (ert-deftest +scratchpad--frame/makes-a-named-frame-and-fills-it ()
   (+scratchpad-test--with-frames '("doom")
     (+scratchpad--frame "scratch-calc" (lambda () (push 'calc ran)))
