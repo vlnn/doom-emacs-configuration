@@ -87,7 +87,9 @@
   (let ((org-agenda-window-setup 'only-window))
     (+tasks/board)))
 
+;; Loaded first: inside the `let', dirvish's own config would overwrite the binding, not the global.
 (defun +scratchpad--files ()
+  (require 'dirvish)
   (let ((dirvish-default-layout +scratchpad-files-layout))
     (dirvish)))
 
