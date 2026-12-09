@@ -3,6 +3,7 @@
 (defvar org-agenda-window-setup)
 (defvar dirvish-default-layout)
 (defvar dirvish-hide-details)
+(defvar server-after-make-frame-hook)
 
 (defvar +scratchpad-homes
   '(("scratch-agenda" . +scratchpad--board)
@@ -12,6 +13,9 @@
 
 (defvar +scratchpad-files-layout '(1 0.33 0.33)
   "Dirvish layout of the files scratchpad: parent, current and preview a third each.")
+
+(defvar +scratchpad-frame-size '(160 . 45)
+  "Columns and lines of a new scratchpad frame.")
 
 (defvar +scratchpad--closing nil
   "Non-nil while a scratchpad frame is being deleted on purpose.")
@@ -33,11 +37,20 @@
 ;; A daemon's selected frame is its terminal, so `make-frame' must be told to go graphical.
 (defun +scratchpad--frame-parameters (name graphics)
   `((name . ,name)
+    (width . ,(car +scratchpad-frame-size))
+    (height . ,(cdr +scratchpad-frame-size))
     ,@(when graphics `((window-system . ,graphics)))))
+
+;; Doom applies its font and theme to a daemon's frames from this hook, which only
+;; emacsclient runs; a frame made here would keep the stock font.
+(defun +scratchpad--set-up-daemon-frame ()
+  (when (daemonp)
+    (run-hooks 'server-after-make-frame-hook)))
 
 (defun +scratchpad--make-frame (name command)
   (let ((frame (make-frame (+scratchpad--frame-parameters name (+scratchpad--window-system)))))
     (with-selected-frame frame
+      (+scratchpad--set-up-daemon-frame)
       (funcall command))
     frame))
 

@@ -62,7 +62,10 @@ to run LÖVE.
 (`full-calc`) and `+scratchpad/files` (dirvish) each live in a frame whose
 title is pinned to `scratch-agenda`, `scratch-calc` or `scratch-files`, so a
 window manager can tell them apart from other Emacs frames and file them into
-its scratchpads. `+scratchpad-homes` maps each title to its home view.
+its scratchpads. `+scratchpad-homes` maps each title to its home view, and
+`+scratchpad-frame-size` is the columns and lines a new one gets (160 by 45).
+Under a daemon each new frame also runs `server-after-make-frame-hook`, as a
+frame from `emacsclient` would, so it gets Doom's font and theme.
 
 The frames are made a moment after startup (`+scratchpad/open-all` makes
 whichever are missing, without taking the focus), and they stay:
