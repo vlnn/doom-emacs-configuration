@@ -59,15 +59,26 @@ to run LÖVE.
 ## Scratchpad frames
 
 `+scratchpad/agenda` (the tasks Board, alone in its frame), `+scratchpad/calc`
-(`full-calc`) and `+scratchpad/files` (dirvish) each open a frame whose title
-is pinned to `scratch-agenda`, `scratch-calc` or `scratch-files`, so a window
-manager can tell them apart from other Emacs frames. Called again, a command
-focuses the frame it already has and runs nothing. Emacs starts its server at
-init, so a window manager binds them through `emacsclient`:
+(`full-calc`) and `+scratchpad/files` (dirvish) each live in a frame whose
+title is pinned to `scratch-agenda`, `scratch-calc` or `scratch-files`, so a
+window manager can tell them apart from other Emacs frames and file them into
+its scratchpads. `+scratchpad-homes` maps each title to its home view.
+
+The frames are made a moment after startup (`+scratchpad/open-all` makes
+whichever are missing, without taking the focus), and they stay:
+
+- Closing one (`:q`, `:wq`, the close button, `SPC q f`) sends it back to its
+  home view instead of deleting it, so a file opened from the dirvish frame is
+  left with `:wq` and dirvish returns. Other frames close as usual.
+- `+scratchpad/home` does the same on demand, for when `q` in dirvish or calc
+  leaves the frame on another buffer.
+- `+scratchpad/close` really deletes the frame.
+
+Called again, `+scratchpad/agenda` and friends focus the frame they already
+have and run nothing. From outside Emacs:
 
 ```sh
-emacsclient -n -e '(+scratchpad/agenda)'
-emacsclient -n -e '(+scratchpad/calc)'
+emacsclient -n -e '(+scratchpad/open-all)'
 emacsclient -n -e '(+scratchpad/files)'
 ```
 
