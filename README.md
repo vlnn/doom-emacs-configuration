@@ -340,6 +340,34 @@ so does `c`.
 repo to fix a bug in `+tasks/start`; `docs/planning-flow.md` is the design
 behind the plan gate; `docs/autopilot.md` the design of the stretch after it.
 
+## Dirvish, yazi-style
+
+`modules/my/dirvish` lays dirvish out like [yazi](https://yazi-rs.github.io):
+parent, current directory and preview at 1:4:3, icon, git state and size per
+file, the path in a header and permissions, owner and position in a mode line,
+both spanning all three panes. The keys are yazi's, with its `hjkl` moved onto
+this config's `jkl;`:
+
+| key | does |
+|---|---|
+| `j` / `;` | parent directory / open |
+| `k` / `l` | down / up |
+| `H` / `L` / `gH` | back / forward in history / pick from it |
+| `gh` / `gd` / `gc` | go to `~`, `~/Downloads`, `~/.config` |
+| `a` | create; a trailing `/` makes a directory (`+dirvish/create`) |
+| `r` / `R` | rename / rename in bulk with wdired |
+| `d` / `D` | trash / delete for good (`+dirvish/delete-permanently`) |
+| `p` / `P` | copy / move the marked files here; `y` copies too, `Y` opens the yank menu |
+| `cc` / `cf` | copy the path / the file name |
+| `f`, `/` | narrow the listing |
+| `s` / `S` | find by name with fd / search contents under this directory |
+| `,` / `.` | sort / show hidden files |
+| `TAB` / `?` / `q` | toggle a subtree / dirvish's own menu / quit |
+
+Two things stay dired's: files are marked with `m` rather than yazi's `SPC`
+(the leader), and there is no clipboard step, so mark, go to the target, then
+`p` or `P`.
+
 ## Local models
 
 See `llama-server/README.md`. `M-x +ai/refresh-llama-models` re-reads the
