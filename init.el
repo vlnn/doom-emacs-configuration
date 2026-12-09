@@ -215,5 +215,6 @@
        forth
        lua               ; cider-style REPL eval, busted
        dirvish
+       scratchpad        ; agenda, calc and dirvish frames for a WM scratchpad
        vc                ; magit extras, why-this, github-explorer
        snippets)         ; yasnippet helpers

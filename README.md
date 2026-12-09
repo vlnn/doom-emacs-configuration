@@ -30,6 +30,7 @@ holds the variables you set, the hooks, the keys and the `after!` blocks.
 | `apl`, `forth` | language setups mirroring Doom's cider wiring |
 | `lua` | lua-mode REPL run by `evaluator.lua` (not `lua -i`) with inline results, file-based interrupts, cider-shaped localleader, busted runners; LÖVE games run the REPL in-game |
 | `dirvish` | dired/dirvish |
+| `scratchpad` | one named frame each for the tasks Board, calc and dirvish (`+scratchpad/agenda`, `/calc`, `/files`), for a window manager's scratchpad |
 | `vc` | magit-todos, magit-delta, why-this (`SPC g w`), github-explorer |
 | `snippets` | yasnippet helpers (`+snippets-body`, `SPC i w` wraps the region's lines in a snippet); snippet files stay in `snippets/` |
 
@@ -54,6 +55,21 @@ It does nothing unless Emacs started the game. With it in place, `SPC m '` or
 any eval starts the game as the REPL: evals run between frames on the main
 thread, and the game's output shows up in `*lua*`. `+lua-love-command` says how
 to run LÖVE.
+
+## Scratchpad frames
+
+`+scratchpad/agenda` (the tasks Board, alone in its frame), `+scratchpad/calc`
+(`full-calc`) and `+scratchpad/files` (dirvish) each open a frame whose title
+is pinned to `scratch-agenda`, `scratch-calc` or `scratch-files`, so a window
+manager can tell them apart from other Emacs frames. Called again, a command
+focuses the frame it already has and runs nothing. Emacs starts its server at
+init, so a window manager binds them through `emacsclient`:
+
+```sh
+emacsclient -n -e '(+scratchpad/agenda)'
+emacsclient -n -e '(+scratchpad/calc)'
+emacsclient -n -e '(+scratchpad/files)'
+```
 
 ## Secrets
 
