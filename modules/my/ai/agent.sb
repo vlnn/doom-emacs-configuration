@@ -1,4 +1,4 @@
-;; Seatbelt profile for pi, hax and task tests; see modules/my/ai/jail.el.
+;; Seatbelt profile for pi, hax, Hermes and task tests; see modules/my/ai/jail.el.
 ;; Params: PROJECT, HOME, TMPDIR, SSH_AUTH_SOCK, EMACS_SOCKET_DIR, all real paths; NETWORK.
 ;; The last matching rule wins.
 
@@ -12,7 +12,9 @@
 
 ;; shared dependency caches stay read-only: unjailed REPLs and tools run what they hold;
 ;; pi 1.3 takes a lock dir next to auth.json before reading it, and next to trust.json before
-;; reading which project inputs (.agents, .pi) it may load: those dirs and nothing else
+;; reading which project inputs (.agents, .pi) it may load: those dirs and nothing else;
+;; Hermes gets the home of its jail profile and no other part of ~/.hermes, whose config, skills
+;; and keys the unjailed Hermes and its gateway act on
 (allow file-write*
   (subpath (param "PROJECT"))
   (subpath (param "TMPDIR"))
@@ -20,6 +22,7 @@
   (subpath (home "/.pi/agent/sessions"))
   (subpath (home "/.pi/agent/auth.json.lock"))
   (subpath (home "/.pi/agent/trust.json.lock"))
+  (subpath (home "/.hermes/profiles/jail"))
   (subpath (home "/.local/state/hax"))
   (subpath (home "/.cache/hax"))
   (subpath (home "/.cache/agent-jail"))
@@ -34,11 +37,14 @@
   (regex #"^/dev/fd/[0-9]+$"))
 
 ;; outside the temp dirs, in any case: any repo's git dir (git runs its config and hooks for you),
-;; the context files pi loads (AGENTS.md, AGENTS.override.md, CLAUDE.md) and dir-locals Emacs evaluates
+;; the context files pi and Hermes load (AGENTS.md, AGENTS.override.md, CLAUDE.md, .hermes.md, HERMES.md,
+;; .cursorrules) and dir-locals Emacs evaluates
 (deny file-write*
   (regex #"/\.[Gg][Ii][Tt](/|$)")
   (regex #"/[Aa][Gg][Ee][Nn][Tt][Ss](\.[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee])?\.[Mm][Dd]$")
   (regex #"/[Cc][Ll][Aa][Uu][Dd][Ee]\.[Mm][Dd]$")
+  (regex #"/\.?[Hh][Ee][Rr][Mm][Ee][Ss]\.[Mm][Dd]$")
+  (regex #"/\.[Cc][Uu][Rr][Ss][Oo][Rr][Rr][Uu][Ll][Ee][Ss]$")
   (regex #"/\.[Dd][Ii][Rr]-[Ll][Oo][Cc][Aa][Ll][Ss](-2)?\.[Ee][Ll]$"))
 
 ;; scratch repos and fixtures tests create in temp, and gitlibs checkouts, are never opened as yours
@@ -47,12 +53,13 @@
   (subpath "/private/tmp")
   (subpath (home "/.cache/agent-jail")))
 
-;; the project's git state and agent inputs (.pi, .agents/skills);
+;; the project's git state and agent inputs (.pi, .agents/skills, .cursor/rules);
 ;; other tasks' worktrees, when the agent runs in the main checkout
 (deny file-write*
   (subpath (project "/.git"))
   (subpath (project "/.pi"))
   (subpath (project "/.agents"))
+  (subpath (project "/.cursor"))
   (subpath (project "/.worktrees")))
 
 (deny file-read*

@@ -65,6 +65,24 @@
      (should (equal (sort (copy-sequence +ai-trust-test--context-files) #'string<)
                     (+ai-trust--scan-files root))))))
 
+(defconst +ai-trust-test--hermes-files
+  '(".cursor/rules/style.mdc" ".cursorrules" ".hermes.md" "sub/HERMES.md"))
+
+(ert-deftest +ai-trust--scan-files/lists-what-hermes-loads ()
+  (+ai-trust-test--in-temp-dir
+   (dolist (file +ai-trust-test--hermes-files)
+     (+ai-trust-test--write root file))
+   (ert-info ("outside git, scan-files should list Hermes' own context files and the cursor rules it reads")
+     (should (equal +ai-trust-test--hermes-files (+ai-trust--scan-files root))))))
+
+(ert-deftest +ai-trust--scan-files/uses-git-for-what-hermes-loads ()
+  (+ai-trust-test--in-temp-dir
+   (call-process "git" nil nil nil "-C" root "init" "-q")
+   (dolist (file +ai-trust-test--hermes-files)
+     (+ai-trust-test--write root file))
+   (ert-info ("in a git repo scan-files should list Hermes' own context files and the cursor rules it reads")
+     (should (equal +ai-trust-test--hermes-files (+ai-trust--scan-files root))))))
+
 (ert-deftest +justfiles/lists-each-once-under-its-own-name ()
   (dolist (name '("justfile" "Justfile" "JUSTFILE" ".justfile"))
     (+ai-trust-test--in-temp-dir

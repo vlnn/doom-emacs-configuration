@@ -166,6 +166,9 @@ so the line can be edited with nothing glued to its end.")
 (defvar +ai-pi-model-networks '(("local" . "local"))
   "Jail network for each tasks.org :MODEL: value; other models get \"open\".")
 
+(defconst +ai-hermes-profile "jail"
+  "The Hermes profile sessions started here run as: the one Hermes home agent.sb lets a jailed run write.")
+
 ;;; annotated explanation — SPC e a, beside the code; SPC e A in a popup
 
 (defvar +ai-annotate-display 'column
@@ -264,6 +267,17 @@ column, wrap and margin widths apply.")
 
 (set-popup-rule! "^\\*pilish-" :ignore t)
 
+(defun +ai--hermes-command (profile)
+  (list "hermes" "-p" profile "acp"))
+
+(use-package! agent-shell
+  :defer t
+  :init
+  ;; with the file capabilities on, Emacs would write for the agent, outside the jail
+  (setq agent-shell-command-prefix #'+ai--agent-shell-jail-prefix
+        agent-shell-text-file-capabilities nil
+        agent-shell-hermes-acp-command (+ai--hermes-command +ai-hermes-profile)))
+
 (load! "jail")
 
 (defun +ai--hook-pi-jail ()
@@ -290,4 +304,5 @@ column, wrap and margin widths apply.")
 
 (map! :leader
       :desc "pi"  "3" #'+ai/pi
-      :desc "hax" "4" #'+ai/hax)
+      :desc "hax" "4" #'+ai/hax
+      :desc "hermes" "6" #'+ai/hermes)

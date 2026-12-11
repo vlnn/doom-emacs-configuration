@@ -22,7 +22,7 @@ holds the variables you set, the hooks, the keys and the `after!` blocks.
 | `casual` | casual transient menus |
 | `lsp` | global lsp-mode settings, flycheck, jsonian |
 | `python` | uv REPL, pylsp, dape (`SPC d d` smart debug in Python, plain `dape` elsewhere; `SPC d T` test at point), refactors under `SPC m r` |
-| `ai` | llama-server backend, gptel, `overlay.el` (text beside code), `annotate.el` (`SPC e a`), `summarize.el` (`SPC e b`), `implement.el` (`SPC o l i`), `flymake.el` (AI review beside the code, `SPC o l r`), aider, ai-code, opencode, pilish (`SPC 3`) and hax (`SPC 4`) in `pi.el`, `trust.el`, `jail.el` + `agent.sb` |
+| `ai` | llama-server backend, gptel, `overlay.el` (text beside code), `annotate.el` (`SPC e a`), `summarize.el` (`SPC e b`), `implement.el` (`SPC o l i`), `flymake.el` (AI review beside the code, `SPC o l r`), aider, ai-code, opencode, pilish (`SPC 3`) and hax (`SPC 4`) in `pi.el`, Hermes in agent-shell (`SPC 6`) in `hermes.el`, `trust.el`, `jail.el` + `agent.sb` |
 | `notes` | denote |
 | `obsidian` | obsidian.el on the vault `+obsidian-vault` names in `secrets.el` (off when unset or missing); entry points on `SPC n j/k/i`, the rest on `SPC m` inside vault notes; `#tag` completion through corfu |
 | `tasks` | per-repo `tasks.org`: `agenda.el` (Board and views), `branches.el` (the block), `worktree.el`, `flow.el` (next, review, test, done, abort), `plan.el` (the plan gate), `menu.el`; capture, start and `+tasks/init` in `config.el` |
@@ -141,11 +141,13 @@ native compiler; your Emacs still does for its own native compilation.
 
 `SPC 3` starts [pilish](https://github.com/dnouri/pilish) (pi in Emacs) at the
 project root; `SPC 4` starts [hax](https://github.com/OleksandrChekhovskyi/hax)
-in eat, if it is on `PATH`. Both first go through `modules/my/ai/trust.el`:
+in eat, if it is on `PATH`; `SPC 6` starts [Hermes Agent](https://hermes-agent.nousresearch.com)
+over ACP in [agent-shell](https://github.com/xenodium/agent-shell) (below). All three first go through `modules/my/ai/trust.el`:
 before the first start in a repo, when pi has no trust decision for it, and
 after someone else commits to what an agent reads (`.pi/`, `.agents/skills`,
-any `AGENTS.md`, `AGENTS.override.md` or `CLAUDE.md`, the `justfile`; names
-in any case, as pi and just read them), a report lists those files and flags
+`.cursor/rules`, any `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`,
+`.hermes.md`, `HERMES.md` or `.cursorrules`, the `justfile`; names
+in any case, as pi, Hermes and just read them), a report lists those files and flags
 risky lines. The report is a normal grep buffer, so its lines jump to the files; decide
 there with `C-c C-c` (trust / proceed), `C-c C-u` (untrusted once), `C-c C-d`
 (do not trust) or `C-c C-k` / `q` (cancel). A session that is already running
@@ -165,9 +167,25 @@ buffer opens in Emacs state so its `i`/`q` keys work under evil.
 Reviewed commits are kept in `doom-cache-dir`. In a task worktree both agents
 share the review of the repo it belongs to.
 
+Hermes runs as `hermes -p jail acp`, a shell per project root; `SPC 6` again
+focuses the one the project has. One-time setup, outside Emacs:
+`hermes profile create jail` (it inherits the default profile's model and API
+keys, not its bot tokens), then Hermes' ACP extra as its
+[ACP page](https://hermes-agent.nousresearch.com/docs/user-guide/features/acp) says;
+`hermes -p jail acp --check` tells whether it is there. The profile is the point: a jailed Hermes can write
+`~/.hermes/profiles/jail` (sessions, memory, the skills it writes itself, its
+command allowlist) and no other part of `~/.hermes`, so nothing it learns or
+edits reaches the Hermes you run outside the jail, or its gateway. The jail
+goes on through `agent-shell-command-prefix`, so every agent agent-shell
+starts is jailed, restarts included; with another prefix set, `SPC 6` refuses
+rather than start Hermes unjailed. `agent-shell-text-file-capabilities` is
+off: with it on, Emacs would write files for the agent, outside the jail.
+`docs/hermes-integration.md` is the design, with what is still to check on
+the Mac and what comes next (Hermes as the tasks agent).
+
 ## Agent jail
 
-On macOS, pi, hax and the tests `SPC 5 t`/`SPC 5 d` run through `sandbox-exec`
+On macOS, pi, hax, Hermes and the tests `SPC 5 t`/`SPC 5 d` run through `sandbox-exec`
 with `modules/my/ai/agent.sb` (`modules/my/ai/jail.el` builds the command). The
 profile is read from the live config, so an agent editing its project's copy
 changes nothing until you merge and reload.
@@ -183,15 +201,15 @@ that function, `SPC 3` and task starts refuse instead of running pi unjailed.
 In the jail:
 
 - writes reach only the project, temp dirs, `~/.pi/agent/sessions`, hax's
-  state and cache, and `~/.cache/agent-jail`, where jailed runs keep their
+  state and cache, Hermes' jail profile (`~/.hermes/profiles/jail`), and `~/.cache/agent-jail`, where jailed runs keep their
   own uv cache and gitlibs (`UV_CACHE_DIR`, `GITLIBS`). The shared
   `~/.cache/uv`, `~/.m2` and `~/.gitlibs` stay read-only, since your REPLs
   and dape run what they hold; a test that needs a new Maven dependency
   fails until you fetch it outside (`clojure -P`) after reading the diff;
 - `.git` (hooks, config, refs) of the project and of any repo nested in it,
-  `.pi/`, `.agents/`, `.worktrees/`, any `AGENTS.md`, `AGENTS.override.md`,
-  `CLAUDE.md` and `.dir-locals.el` (names in any case, since macOS disks
-  ignore it) stay read-only: they run or load later with your rights. Agents
+  `.pi/`, `.agents/`, `.cursor/`, `.worktrees/`, any `AGENTS.md`, `AGENTS.override.md`,
+  `CLAUDE.md`, `.hermes.md`, `HERMES.md`, `.cursorrules` and `.dir-locals.el`
+  (names in any case, since macOS disks ignore it) stay read-only: they run or load later with your rights. Agents
   read git but cannot stage or commit; that stays yours, in magit. Under the
   temp dirs repos and those files stay writable, so tests can create them as
   fixtures;
@@ -249,8 +267,8 @@ that is the config Emacs loads: a restart mid-task never loads the agent's code.
 | `w` | wait: park the task on something outside the repo, asking why; the reason is kept in `:REASON:` and shown on the Board until the task moves again |
 | `r` | magit diff `main...feat/x` for the task, task → REVIEW; its `:ACCEPT:` is echoed, with a guard note when the diff touches agent guards (below) and `plan: 4/5 tests ticked` when the worktree has a `PLAN.md` |
 | `R` | AI review of that diff against `:ACCEPT:` and the task's `PLAN.md` when there is one (gptel `review` directive, fast model) into `*tasks-review:<branch>*`, the guard note first; task → REVIEW |
-| `t` | run the tests of the tree at hand in the jail: the task's worktree on a task in `tasks.org`, else the current project. The command is that tree's: `just test` when its justfile has a `test` recipe and `just` is installed, else projectile's test command with that tree's dir-locals applied (so a committed `.dir-locals.el` setting `projectile-project-test-cmd` works from any buffer); says so when `just` is missing. A task's run leaves it GREEN or RED when the compilation finishes, echoing the plan's tick count; a GREEN while plan tests are unticked is flagged, since it only says the existing tests pass |
-| `d` | done: refuse if the main checkout is dirty, the worktree holds uncommitted or untracked work, or its `PLAN.md` lists anything under `## Open` (`C-u d` merges anyway), ask before merging a diff that touches agent guards, run the worktree's tests there in the jail (same command lookup as `t`; stop on failure), merge `--no-ff` into main as `Merge feat/x: <heading>`, remove the worktree, delete the branch (asks about `origin`), mark DONE. Failing tests leave the task RED; a merge that cannot finish (main cannot fast-forward to origin, conflicts) leaves it WAIT with the obstacle as `:REASON:`. Nothing is pushed, except the deletion of `origin/<branch>` when you say yes to it; quit the task's pi session afterwards |
+| `t` | run the tests of the tree at hand in the jail: the task's worktree on a task in `tasks.org` or from any buffer of that worktree, else the current project. The command is that tree's: `just test` when its justfile has a `test` recipe and `just` is installed, else projectile's test command with that tree's dir-locals applied (so a committed `.dir-locals.el` setting `projectile-project-test-cmd` works from any buffer); says so when `just` is missing. A task's run leaves it GREEN or RED when the compilation finishes, echoing the plan's tick count; a GREEN while plan tests are unticked is flagged, since it only says the existing tests pass |
+| `d` | done: refuse if the main checkout is dirty, the worktree holds uncommitted or untracked work, or its `PLAN.md` lists anything under `## Open` (`C-u d` merges anyway), ask before merging a diff that touches agent guards, run the worktree's tests there in the jail (same command lookup as `t`; stop on failure), merge `--no-ff` into main as `Merge feat/x: <heading>`, end the task's pi session, remove the worktree, delete the branch (asks about `origin`), mark DONE. Failing tests leave the task RED; a merge that cannot finish (main cannot fast-forward to origin, conflicts) leaves it WAIT with the obstacle as `:REASON:`. Nothing is pushed, except the deletion of `origin/<branch>` when you say yes to it. A task left RED or WAIT keeps its session |
 | `x` | abort: throw the agent's work away. Asks, naming how many commits go; ends the task's pi session and every process it started; removes the worktree, uncommitted files included; deletes the branch, keeping its tip at `refs/aborted/<branch>` for reading; returns the heading to the state it was started from (its own state log, else TODO), dropping `:BRANCH:` and `:REASON:`, keeping `:ACCEPT:` and `:MODEL:`. Refuses a branch main already contains: that is `d`'s job |
 | `l` | on a `branches` row: link that branch to a task, or to a new IDEA named after it |
 | `b` | refresh the `branches` block (also done on every save) |
@@ -347,11 +365,11 @@ its parts are closed.
 
 Agent guards are the files whose change widens what agents may do:
 `modules/my/ai/` and `modules/my/tasks/` (the jail, the review and this flow),
-`.pi/`, `.agents/` (the `grilling` skill lives there), any `AGENTS.md` (this
+`.pi/`, `.agents/` (the `grilling` skill lives there), `.cursor/`, any `AGENTS.md` (this
 repo's holds the house rules and the plan gate), `AGENTS.override.md`,
-`CLAUDE.md`, `.dir-locals.el` and the justfile, in any case
+`CLAUDE.md`, `.hermes.md`, `HERMES.md`, `.cursorrules`, `.dir-locals.el` and the justfile, in any case
 (`+tasks-guarded-files`). The
-jail keeps agents off `.pi/`, `.agents/`, the context files and dir-locals;
+jail keeps agents off `.pi/`, `.agents/`, `.cursor/`, the context files and dir-locals;
 the guard catches their edits to the rest, and whatever you or others commit. A branch the old flow left checked
 out in the main checkout keeps working there; `d` then tests it there, as
 before.

@@ -2,6 +2,9 @@
 (package! aider :recipe (:host github :repo "tninja/aider.el"))
 (package! ai-code)
 (package! pilish)
+(package! shell-maker)
+(package! acp)
+(package! agent-shell)
 (package! markdown-mode)
 (package! opencode :recipe (:host codeberg :repo "sczi/opencode.el"))
 ;; opencode requires markdown-ts-mode outright: built into Emacs 31, ELPA before

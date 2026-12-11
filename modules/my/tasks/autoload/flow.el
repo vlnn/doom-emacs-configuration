@@ -199,6 +199,16 @@ on the current branch, or picked."
       (+tasks--pick-linked-task)))
 
 ;;;###autoload
+(defun +tasks--project-has-tasks-p ()
+  (file-exists-p (+tasks--project-file (+main-checkout (+project-root)))))
+
+;;;###autoload
+(defun +tasks--task-here ()
+  "The linked task at point, else the one on this buffer's branch; nil without either, never asking."
+  (or (+tasks--linked-task-at-point)
+      (and (+tasks--project-has-tasks-p) (+tasks--task-on-current-branch))))
+
+;;;###autoload
 (defun +tasks--task-root (task)
   (buffer-local-value 'default-directory (plist-get task :buffer)))
 
@@ -385,10 +395,10 @@ on the current branch, or picked."
 
 ;;;###autoload
 (defun +tasks/test ()
-  "Run the tests of the task at point, or of this project, in the agent jail.
+  "Run the tests of the task at point or on this buffer's branch, else of this project, in the agent jail.
 A task's run leaves it GREEN or RED when it finishes."
   (interactive)
-  (let* ((task (+tasks--linked-task-at-point))
+  (let* ((task (+tasks--task-here))
          (default-directory (+tasks--test-root task))
          (command (+tasks--project-test-command default-directory)))
     (if command
@@ -490,7 +500,7 @@ A task's run leaves it GREEN or RED when it finishes."
 
 ;;;###autoload
 (defun +tasks/done (&optional despite-open-items)
-  "Test the task's branch in its worktree, merge it --no-ff, remove both and mark the task DONE.
+  "Test the task's branch in its worktree, merge it --no-ff, end its session, remove both and mark the task DONE.
 Refuses while the task's PLAN.md lists open items, unless DESPITE-OPEN-ITEMS (\\[universal-argument])."
   (interactive "P")
   (let* ((task (+tasks--work-task))
@@ -510,6 +520,7 @@ Refuses while the task's PLAN.md lists open items, unless DESPITE-OPEN-ITEMS (\\
       (+tasks--test-branch default-directory branch tree))
     (+tasks--or-set-state task "WAIT"
       (+tasks--merge branch main (plist-get task :heading)))
+    (+tasks--stop-session tree branch)
     (when tree
       (+tasks--remove-worktree tree))
     (+tasks--delete-branch branch)
@@ -518,7 +529,7 @@ Refuses while the task's PLAN.md lists open items, unless DESPITE-OPEN-ITEMS (\\
       (magit-refresh-all))
     (message "%s merged into %s; task done%s%s" branch main
              (if-let* ((ticks (+tasks--plan-tick-line plan))) (concat "; " ticks) "")
-             (if tree "; quit its pi session, its worktree is gone" ""))))
+             (if tree "; its session and worktree are gone" ""))))
 
 ;;; abort: throw the agent's work away, put the task back where it was
 

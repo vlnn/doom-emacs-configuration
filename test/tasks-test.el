@@ -691,6 +691,14 @@
     (ert-info ((format "guard-p should flag %s, which agents or Emacs load with your rights" file))
       (should (+tasks--guarded-p file)))))
 
+(ert-deftest +tasks--guarded-p/flags-what-hermes-loads ()
+  (pcase-dolist (`(,file . ,expected)
+                 '((".hermes.md" . t) ("sub/HERMES.md" . t) ("hermes.md" . t) (".cursorrules" . t)
+                   (".cursor/rules/style.mdc" . t)
+                   ("docs/hermes-integration.md" . nil) ("src/cursor/rules.py" . nil)))
+    (ert-info ((format "%s should%s count as an agent guard" file (if expected "" " not")))
+      (should (eq expected (+tasks--guarded-p file))))))
+
 (ert-deftest +tasks--guarded-p/covers-what-the-trust-review-scans ()
   (dolist (name +ai-trust-context-files)
     (dolist (spelling (list name (downcase name) (upcase name)))
@@ -918,6 +926,89 @@
                                      (org-get-todo-state))))))
        (with-current-buffer buffer (set-buffer-modified-p nil))
        (kill-buffer buffer)))))
+
+(ert-deftest +tasks/done/ends-the-session-before-its-worktree-goes ()
+  (+tasks-test--in-git-repo
+   (let* ((repo default-directory)
+          (tree (+tasks--add-worktree repo "feat/x"))
+          (buffer (find-file-noselect (expand-file-name "tasks.org" repo)))
+          stopped)
+     (unwind-protect
+         (progn
+           (let ((default-directory tree))
+             (+tasks-test--commit-file "feature.txt" "done"))
+           (+tasks-test--write-active-task buffer "Ship it" "feat/x")
+           (let ((+tasks-agent (list :stop (lambda (root session)
+                                             (setq stopped (list root session (file-directory-p root)))))))
+             (cl-letf (((symbol-function '+tasks--work-task) (lambda () (+tasks-test--task-in buffer "Ship it")))
+                       ((symbol-function '+tasks--project-test-command) (lambda (_) "true"))
+                       ((symbol-function 'message) #'ignore))
+               (+tasks/done)))
+           (ert-info ("done should end the session of the task's worktree and branch itself, while the worktree is still there")
+             (should (equal (list tree "feat/x" t) stopped))))
+       (with-current-buffer buffer (set-buffer-modified-p nil))
+       (kill-buffer buffer)))))
+
+(ert-deftest +tasks/done/keeps-the-session-of-a-merge-it-could-not-finish ()
+  (+tasks-test--in-git-repo
+   (let* ((repo default-directory)
+          (tree (+tasks--add-worktree repo "feat/x"))
+          (buffer (find-file-noselect (expand-file-name "tasks.org" repo)))
+          stopped)
+     (unwind-protect
+         (progn
+           (let ((default-directory tree))
+             (+tasks-test--commit-file "feature.txt" "done"))
+           (+tasks-test--write-active-task buffer "Ship it" "feat/x")
+           (let ((+tasks-agent (list :stop (lambda (&rest _) (setq stopped t)))))
+             (cl-letf (((symbol-function '+tasks--work-task) (lambda () (+tasks-test--task-in buffer "Ship it")))
+                       ((symbol-function '+tasks--project-test-command) (lambda (_) "true"))
+                       ((symbol-function '+tasks--merge) (lambda (&rest _) (user-error "conflict")))
+                       ((symbol-function 'message) #'ignore))
+               (ignore-errors (+tasks/done))))
+           (ert-info ("a task left waiting on its merge should keep its session, to work the obstacle out in")
+             (should-not stopped)))
+       (with-current-buffer buffer (set-buffer-modified-p nil))
+       (kill-buffer buffer)))))
+
+(ert-deftest +tasks/test/marks-the-task-of-the-worktree-it-is-run-from ()
+  (+tasks-test--in-git-repo
+   (let* ((repo default-directory)
+          (tree (+tasks--add-worktree repo "feat/x"))
+          (buffer (find-file-noselect (expand-file-name "tasks.org" repo)))
+          (compilation (generate-new-buffer "*compilation*"))
+          ran-in)
+     (unwind-protect
+         (progn
+           (+tasks-test--write-active-task buffer "Ship it" "feat/x")
+           (with-temp-buffer
+             (setq default-directory tree)
+             (cl-letf (((symbol-function '+project-root) (lambda () default-directory))
+                       ((symbol-function '+tasks--project-test-command) (lambda (_) "bin/test"))
+                       ((symbol-function '+tasks--test-argv) (lambda (_root command) (list command)))
+                       ((symbol-function 'compile) (lambda (&rest _) (setq ran-in default-directory) compilation)))
+               (+tasks/test)))
+           (ert-info ("SPC 5 t from a buffer of the worktree should run that worktree's tests")
+             (should (+tasks--same-dir-p tree ran-in)))
+           (ert-info ("SPC 5 t from a buffer of the worktree should leave its task for the finish hook to mark")
+             (should (equal "feat/x" (plist-get (buffer-local-value '+tasks--compiled-task compilation) :branch)))))
+       (kill-buffer compilation)
+       (with-current-buffer buffer (set-buffer-modified-p nil))
+       (kill-buffer buffer)))))
+
+(ert-deftest +tasks/test/runs-a-project-without-tasks-as-before ()
+  (+tasks-test--in-git-repo
+   (let ((compilation (generate-new-buffer "*compilation*")))
+     (unwind-protect
+         (progn
+           (cl-letf (((symbol-function '+project-root) (lambda () default-directory))
+                     ((symbol-function '+tasks--project-test-command) (lambda (_) "bin/test"))
+                     ((symbol-function '+tasks--test-argv) (lambda (_root command) (list command)))
+                     ((symbol-function 'compile) (lambda (&rest _) compilation)))
+             (+tasks/test))
+           (ert-info ("SPC 5 t in a project with no tasks.org should run its tests and mark no task")
+             (should-not (buffer-local-value '+tasks--compiled-task compilation))))
+       (kill-buffer compilation)))))
 
 (ert-deftest +tasks/done/tests-the-branch-in-its-worktree ()
   (+tasks-test--in-git-repo

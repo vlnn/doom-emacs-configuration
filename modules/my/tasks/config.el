@@ -62,9 +62,10 @@ tests run unjailed, any :MODEL: passes.")
   "Which projects the board shows: `all', or `project' for the one it is opened from.")
 
 (defvar +tasks-guarded-files
-  (list (rx bos (or "modules/my/ai/" "modules/my/tasks/" ".pi/" ".agents/"))
+  (list (rx bos (or "modules/my/ai/" "modules/my/tasks/" ".pi/" ".agents/" ".cursor/"))
         (rx (or bos "/")
             (or "AGENTS.md" "AGENTS.override.md" "CLAUDE.md" ".justfile" "justfile"
+                (seq (? ".") "hermes.md") ".cursorrules"
                 (seq ".dir-locals" (? "-2") ".el"))
             eos))
   "Regexps over repo-relative paths, matched in any case, whose change can widen what agents may do.

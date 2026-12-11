@@ -1,5 +1,5 @@
 ;;; my/ai/trust.el -*- lexical-binding: t; -*-
-;; The repo review pi and hax go through before they start (pi.el starts them).
+;; The repo review pi, hax and Hermes go through before they start (pi.el and hermes.el start them).
 
 (require 'cl-lib)
 (require 'json)
@@ -10,14 +10,19 @@
 
 (defconst +ai-trust-skipped-dirs '("node_modules" "venv" "target" "dist" "build"))
 
-(defconst +ai-trust-context-files '("AGENTS.md" "AGENTS.override.md" "CLAUDE.md")
-  "Context files pi loads from a project, matched in any case as a case-insensitive disk serves them.")
+(defconst +ai-trust-context-files
+  '("AGENTS.md" "AGENTS.override.md" "CLAUDE.md" ".hermes.md" "HERMES.md" ".cursorrules")
+  "Context files pi and Hermes load from a project, matched in any case as a case-insensitive disk serves them.")
+
+(defconst +ai-trust-rules-dir ".cursor/rules"
+  "Cursor's rules, which Hermes reads as context too.")
 
 (defconst +ai-trust-context-pathspecs
   (mapcar (lambda (name) (concat ":(glob,icase)**/" name)) +ai-trust-context-files))
 
 (defconst +ai-trust-pathspecs
-  (append '(".pi" ".agents/skills" ":(icase)justfile" ":(icase).justfile") +ai-trust-context-pathspecs))
+  (append (list ".pi" ".agents/skills" +ai-trust-rules-dir ":(icase)justfile" ":(icase).justfile")
+          +ai-trust-context-pathspecs))
 
 (defconst +ai-trust-patterns
   `((spawn . ,(rx (or "child_process" "Bun.spawn" "Deno.Command" "execa"
@@ -98,10 +103,11 @@
 
 ;;;###autoload
 (defun +ai-trust--scan-files (root)
-  "Files under ROOT that reach pi or hax, relative and sorted."
+  "Files under ROOT that reach pi, hax or Hermes, relative and sorted."
   (sort (mapcar (lambda (file) (file-relative-name file root))
                 (append (+ai-trust--pi-files root)
                         (+ai-trust--files-under root ".agents/skills")
+                        (+ai-trust--files-under root +ai-trust-rules-dir)
                         (+ai-trust--context-files root)
                         (+justfiles root)))
         #'string<))
