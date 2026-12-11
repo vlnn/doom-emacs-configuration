@@ -25,4 +25,5 @@
    ["View"
     ("o" "board" +tasks/board)
     ("O" "board: this project / all" +tasks/toggle-board-scope)
+    ("P" "projects: each one's open tasks, schedules first" +tasks/projects)
     ("f" "tasks.org" +tasks/open)]])
