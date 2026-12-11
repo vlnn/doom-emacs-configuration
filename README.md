@@ -25,7 +25,7 @@ holds the variables you set, the hooks, the keys and the `after!` blocks.
 | `ai` | llama-server backend, gptel, `overlay.el` (text beside code), `annotate.el` (`SPC e a`), `summarize.el` (`SPC e b`), `implement.el` (`SPC o l i`), `flymake.el` (AI review beside the code, `SPC o l r`), aider, ai-code, opencode, pilish (`SPC 3`) and hax (`SPC 4`) in `pi.el`, Hermes in agent-shell (`SPC 6`) in `hermes.el`, `trust.el`, `jail.el` + `agent.sb` |
 | `notes` | denote |
 | `obsidian` | obsidian.el on the vault `+obsidian-vault` names in `secrets.el` (off when unset or missing); entry points on `SPC n j/k/i`, the rest on `SPC m` inside vault notes; `#tag` completion through corfu |
-| `tasks` | per-repo `tasks.org`: `agenda.el` (Board and views), `branches.el` (the block), `worktree.el`, `flow.el` (next, review, test, done, abort), `plan.el` (the plan gate), `menu.el`; capture, start and `+tasks/init` in `config.el` |
+| `tasks` | per-repo `tasks.org`: `agenda.el` (Board and views), `projects.el` (the Projects view), `branches.el` (the block), `worktree.el`, `flow.el` (next, review, test, done, abort), `plan.el` (the plan gate), `menu.el`; capture, start and `+tasks/init` in `config.el` |
 | `pasta` | loads [pasta-system](https://github.com/vlnn/pasta-system) from `~/src/pasta-system` when it is there and turns on `pasta-mode`: the engine behind the Alfred `t`, `p`, `s`, `n` lists |
 | `apl`, `forth` | language setups mirroring Doom's cider wiring |
 | `lua` | lua-mode REPL run by `evaluator.lua` (not `lua -i`) with inline results, file-based interrupts, cider-shaped localleader, busted runners; LÖVE games run the REPL in-game |
@@ -273,6 +273,7 @@ that is the config Emacs loads: a restart mid-task never loads the agent's code.
 | `l` | on a `branches` row: link that branch to a task, or to a new IDEA named after it |
 | `b` | refresh the `branches` block (also done on every save) |
 | `o` / `O` / `f` | Board agenda / flip the Board between this project and every project (the agenda's category filter; `|` clears it) / visit `tasks.org` |
+| `P` | Projects agenda: every known project's open tasks under its name, opening with what is scheduled or due |
 
 ### Stages
 
@@ -303,6 +304,16 @@ the task's branch, its reason while it waits, or what its plan needs while it
 is PLAN: `plan?` until the interview writes `PLAN.md`, `approve!` once the file
 exists without an `Approved:` line. Ready and Ideas list leaves only.
 `SPC 5 O` narrows the Board to the project it was opened from and back.
+
+The Board answers "what is at which stage"; Projects (`SPC 5 P`) answers
+"which project has what". Each known project with open tasks gets a block
+headed `<repo>: N open`, work in flight above TODOs and ideas, finished
+tasks left out and projects with nothing open skipped. A row shows the task's
+dates (`12-14` scheduled, `!12-20` due), then what the Board shows (branch,
+wait reason or plan mark), then its state and heading. When any open project
+has a `SCHEDULED` or `DEADLINE`, the view opens with those for the next two
+weeks, overdue ones on today, days without any left out. `n` works on its
+rows as on the Board's.
 
 ### The plan
 
