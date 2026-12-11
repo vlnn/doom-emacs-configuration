@@ -173,8 +173,8 @@ The chat buffer keeps them, so pilish's later restarts of the session reuse them
     (user-error "pilish no longer starts pi through pilish--start-process; not starting pi unjailed")))
 
 ;;;###autoload
-(cl-defun +ai--start-pi (root verdict &key draft send prepare session model review-root)
-  (ignore review-root)
+(cl-defun +ai--start-pi (root verdict &key draft send prepare session model review-root resume on-session)
+  (ignore review-root resume on-session)
   (require 'pilish nil t)
   (+ai--require-pi-jail root)
   (when prepare
@@ -187,15 +187,16 @@ The chat buffer keeps them, so pilish's later restarts of the session reuse them
       (+ai--prefill-pilish-input draft session))))
 
 ;;;###autoload
-(cl-defun +ai--launch-pi (root &rest args &key draft send prepare session model review-root)
+(cl-defun +ai--launch-pi (root &rest args &key draft send prepare session model review-root resume on-session)
   "Start or focus pi in ROOT once the repo review allows it.
 PREPARE runs after the review and before pi starts; DRAFT fills its empty input,
 and is sent at once with SEND. SESSION names a separate session; MODEL picks flags from
 `+ai-pi-model-args' for a session that is not running yet. REVIEW-ROOT is the
 repo to review, by default the one ROOT belongs to, so task worktrees share
 their repo's review; pass it when PREPARE creates ROOT. A running session
-skips the review: its inputs are already loaded."
-  (ignore draft send prepare)
+skips the review: its inputs are already loaded. RESUME and ON-SESSION are for
+agents whose sessions have ids; pilish finds a session by its name."
+  (ignore draft send prepare resume on-session)
   (+ai--check-pi-model model)
   (if (+ai--live-pilish-session-p root session)
       (apply #'+ai--start-pi root 'live args)

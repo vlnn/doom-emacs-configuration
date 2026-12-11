@@ -100,21 +100,41 @@ checkout later bring the review as usual; inputs on a task branch show in the
 One-time setup, outside Emacs:
 
 ```sh
-hermes profile create jail     # inherits the default profile's model and API keys, not its bot tokens
+hermes profile create jail          # inherits the default profile's model and API keys, not its bot tokens
+hermes profile create jail-local    # then point it at llama-server: hermes -p jail-local model
 # install Hermes' ACP extra as its ACP page says, then:
-hermes -p jail acp --check     # says whether the ACP server can start
+hermes -p jail acp --check          # says whether the ACP server can start
 ```
 
 The ACP page is
 <https://hermes-agent.nousresearch.com/docs/user-guide/features/acp>.
+`jail-local` must name llama-server as `127.0.0.1`, not `localhost`: its jail
+network allows no name lookups.
 
-Hermes then runs as `hermes -p jail acp`. The profile is the point:
+`SPC 6` runs `hermes -p jail acp`. The profiles are the point:
 
-- A jailed Hermes can write `~/.hermes/profiles/jail` (sessions, memory, the
-  skills it writes itself, its command allowlist) and no other part of
-  `~/.hermes`.
+- A jailed Hermes can write `~/.hermes/profiles/jail` and
+  `~/.hermes/profiles/jail-local` (sessions, memory, the skills it writes
+  itself, its command allowlist) and no other part of `~/.hermes`.
 - So nothing it learns or edits reaches the Hermes you run outside the jail,
   or its gateway.
+
+Edits inside the project are accepted without a prompt
+(`agent-shell-hermes-default-session-mode-id` is `accept_edits`); a dangerous
+command still asks.
+
+### Hermes on a task
+
+`SPC 5 A` on a task sets `:AGENT: hermes`; from then on the
+[task flow](tasks.md) starts, drafts, sends to and stops a Hermes shell in
+the task's worktree instead of a pi session. What differs from pi is listed
+under [Agents](tasks-reference.md#agents). Once, so the interview can run:
+
+```
+M-x +ai/hermes-install-skill
+```
+
+It copies this config's `grilling` skill into each jail profile that exists.
 
 Two settings keep it inside:
 

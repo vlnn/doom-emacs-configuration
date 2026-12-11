@@ -143,7 +143,9 @@ The task at point in tasks.org or on the Board; elsewhere, the one on the curren
         :state (org-get-todo-state)
         :parents (+tasks--task-parents)
         :model (org-entry-get nil "MODEL")
-        :plan-model (org-entry-get nil "PLAN_MODEL")))
+        :plan-model (org-entry-get nil "PLAN_MODEL")
+        :agent (org-entry-get nil "AGENT")
+        :session-id (org-entry-get nil "SESSION")))
 
 ;;;###autoload
 (defun +tasks--linked-task-at-point ()
@@ -244,17 +246,42 @@ on the current branch, or picked."
   (+tasks--resume-task (+tasks--work-task)))
 
 ;;;###autoload
+(defun +tasks--record-session (buffer branch id)
+  "Keep the agent's session ID on the task linked to BRANCH in BUFFER, for continue to reopen."
+  (when (and id (buffer-live-p buffer))
+    (with-current-buffer buffer
+      (when-let* ((task (+tasks--branch-task branch)))
+        (save-excursion
+          (goto-char (nth 2 task))
+          (org-entry-put nil "SESSION" id))
+        (when buffer-file-name
+          (save-buffer))
+        id))))
+
+;;;###autoload
+(defun +tasks--session-recorder (buffer branch)
+  "What an agent calls with its session id; the task is found by BRANCH, since a start refiles it."
+  (lambda (id) (+tasks--record-session buffer branch id)))
+
+;;;###autoload
+(defun +tasks--without-session (task)
+  "TASK as it is, less the session it holds: for a start that must not reopen the old conversation."
+  (plist-put (copy-sequence task) :session-id nil))
+
+;;;###autoload
 (defun +tasks--resume-task (task &optional interview)
   "Open TASK's worktree and session; INTERVIEW drafts the grilling prompt even into a running session."
   (let* ((branch (plist-get task :branch))
          (root (file-name-as-directory (file-truename (+tasks--task-root task))))
          (worktree (+tasks--task-worktree root branch)))
     (+tasks--hand-off worktree
+                      :task task
                       :review-root root
                       :draft (+tasks--resume-draft task (+tasks--plan-text (+tasks--task-worktree-of task))
                                                    worktree branch interview)
-                      :prepare (lambda () (+tasks--ensure-skill root (+tasks--add-worktree root branch)))
+                      :prepare (lambda () (+tasks--ensure-skill-for task root (+tasks--add-worktree root branch)))
                       :session branch
+                      :on-session (+tasks--session-recorder (plist-get task :buffer) branch)
                       :model (+tasks--session-model task (+tasks--plan-text (+tasks--task-worktree-of task))))))
 
 ;;;###autoload
@@ -520,7 +547,7 @@ Refuses while the task's PLAN.md lists open items, unless DESPITE-OPEN-ITEMS (\\
       (+tasks--test-branch default-directory branch tree))
     (+tasks--or-set-state task "WAIT"
       (+tasks--merge branch main (plist-get task :heading)))
-    (+tasks--stop-session tree branch)
+    (+tasks--stop-session task tree)
     (when tree
       (+tasks--remove-worktree tree))
     (+tasks--delete-branch branch)
@@ -555,12 +582,13 @@ Refuses while the task's PLAN.md lists open items, unless DESPITE-OPEN-ITEMS (\\
   (let ((state (+tasks--state-before-start)))
     (org-entry-delete nil "BRANCH")
     (org-entry-delete nil "REASON")
+    (org-entry-delete nil "SESSION")
     (org-todo state)))
 
 ;;;###autoload
-(defun +tasks--stop-session (tree branch)
+(defun +tasks--stop-session (task tree)
   (when tree
-    (+tasks--agent-call :stop tree branch)))
+    (+tasks--task-agent-call task :stop tree (plist-get task :branch))))
 
 ;;;###autoload
 (defun +tasks--backup-ref (branch)
@@ -593,7 +621,7 @@ Keeps ACCEPT and MODEL. Refuses a branch main already contains; that is done's j
       (user-error "%s is already merged into %s; finish it with done instead" branch main))
     (unless (yes-or-no-p (+tasks--abort-question task branch main))
       (user-error "Kept %s" branch))
-    (+tasks--stop-session tree branch)
+    (+tasks--stop-session task tree)
     (when tree
       (+tasks--drop-worktree tree))
     (+tasks--drop-branch branch)

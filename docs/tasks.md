@@ -4,7 +4,8 @@ Each repo in the agent flow keeps a `tasks.org` at its root. A started task
 gets its own branch, its own git worktree and its own jailed pi session; the
 main checkout stays on main. For `$DOOMDIR` that is the config Emacs loads,
 so a restart mid-task never loads the agent's code. One menu, `SPC 5`, moves
-tasks along.
+tasks along. Agents can read `tasks.org`; only Emacs writes it, and
+[the jail](jail.md#what-stays-read-only-inside-the-project) holds them to that.
 
 Related: [the commands in detail](tasks-reference.md),
 [the plan](tasks-plan.md) (the interview and `PLAN.md`),
@@ -106,6 +107,7 @@ on agenda rows is `n` without the menu.
 | `i` | capture an IDEA into this project's `tasks.org` |
 | `I` | add a sub-IDEA under the open task at point, or under a picked one |
 | `a` | set `:ACCEPT:`, on ideas and in-flight tasks |
+| `A` | set `:AGENT:`, who works the task: pi when unset, or [Hermes](tasks-reference.md#agents) |
 | `s` | start a leaf IDEA/TODO: see [what `s` does](tasks-reference.md#what-s-does) |
 | `c` | continue a started task: open its worktree (adding one for a branch without) and focus its pi session |
 | `p` | put the interview draft back into a PLAN task's pi input: see [the plan](tasks-plan.md#when-the-draft-is-lost) |

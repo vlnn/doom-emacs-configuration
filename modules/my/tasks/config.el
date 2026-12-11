@@ -47,8 +47,27 @@ A plist of functions: :launch (root &rest keys), :send (line &optional session),
 :review-model (). A missing key means no agent: drafts go to the kill ring,
 tests run unjailed, any :MODEL: passes.")
 
+(defvar +tasks-agents nil
+  "The agents a task can name in :AGENT:, as (NAME . PLIST), each PLIST shaped like `+tasks-agent'.
+The module that provides them fills it; a task that names none gets `+tasks-agent'.")
+
 (defun +tasks--agent (key)
   (plist-get +tasks-agent key))
+
+(defun +tasks--agent-named (name)
+  "The agent NAME's plist, `+tasks-agent' for no name; an unknown name is refused, never swapped for another."
+  (cond ((null name) +tasks-agent)
+        ((cdr (assoc name +tasks-agents)))
+        (t (user-error "Unknown :AGENT: %s; set one of %s"
+                       name (string-join (mapcar #'car +tasks-agents) ", ")))))
+
+(defun +tasks--agent-of (task)
+  (+tasks--agent-named (plist-get task :agent)))
+
+(defun +tasks--task-agent-call (task key &rest args)
+  "Call the KEY function of TASK's own agent with ARGS; nil when it has none."
+  (when-let* ((fn (plist-get (+tasks--agent-of task) key)))
+    (apply fn args)))
 
 (defun +tasks--agent-call (key &rest args)
   "Call the agent's KEY function with ARGS; nil when there is none."
@@ -363,11 +382,13 @@ With WITHIN-TREE, only leaves in the subtree at point."
   (let ((accept (string-trim (read-string (format "ACCEPT for \"%s\" (one testable line): " heading)))))
     (unless (string-empty-p accept) accept)))
 
-(cl-defun +tasks--hand-off (root &key draft send prepare session model review-root)
-  "Give a task to pi in ROOT; PREPARE runs only once REVIEW-ROOT's review allows it."
-  (if (+tasks--agent :launch)
-      (+tasks--agent-call :launch root :draft draft :send send :prepare prepare :session session :model model
-                          :review-root review-root)
+(cl-defun +tasks--hand-off (root &key task draft send prepare session model review-root on-session)
+  "Give TASK to its agent in ROOT; PREPARE runs only once REVIEW-ROOT's review allows it.
+The agent is asked to reopen the session TASK holds, and tells ON-SESSION the one it ends up with."
+  (if (plist-get (+tasks--agent-of task) :launch)
+      (+tasks--task-agent-call task :launch root :draft draft :send send :prepare prepare :session session
+                               :model model :review-root review-root
+                               :resume (plist-get task :session-id) :on-session on-session)
     (when prepare
       (funcall prepare))
     (when draft
@@ -378,12 +399,12 @@ With WITHIN-TREE, only leaves in the subtree at point."
   (or (org-entry-get nil "BRANCH")
       (+tasks--branch-name (+tasks--read-prefix) heading)))
 
-(defun +tasks--start-at (marker root branch accept &optional plan-model)
+(defun +tasks--start-at (marker root branch accept &optional plan-model task)
   (with-current-buffer (marker-buffer marker)
     (save-excursion
       (+tasks--top-heading "Active")
       (goto-char marker)
-      (+tasks--ensure-skill root (+tasks--add-worktree root branch))
+      (+tasks--ensure-skill-for task root (+tasks--add-worktree root branch))
       (+tasks--start-entry branch accept plan-model)
       (+tasks/refresh-branches)
       (save-buffer))))
@@ -404,16 +425,19 @@ Nothing changes until the repo review lets pi start."
              (heading (org-get-heading t t t t))
              (branch (read-string "Branch: " (+tasks--proposed-branch heading)))
              (accept (unless (org-entry-get nil "ACCEPT") (+tasks--read-accept heading)))
-             (plan-model (and pick-plan-model (+tasks--read-plan-model)))
-             (task (+tasks--task-plist)))
-        (+tasks--check-models (+tasks--work-model task) (or plan-model (+tasks--interview-model task)))
+             (task (+tasks--task-plist))
+             (plan-model (and pick-plan-model (+tasks--read-plan-model task))))
+        (+tasks--check-models task (+tasks--work-model task) (or plan-model (+tasks--interview-model task)))
         (+tasks--hand-off (+tasks--task-worktree root branch)
+                          :task task
                           :review-root root
                           :draft (+tasks--interview-prompt heading (or accept (org-entry-get nil "ACCEPT"))
-                                                           (+tasks--task-parents))
-                          :prepare (lambda () (+tasks--start-at marker root branch accept plan-model))
+                                                           (+tasks--task-parents)
+                                                           (+tasks--interview-opening task heading))
+                          :prepare (lambda () (+tasks--start-at marker root branch accept plan-model task))
                           :session branch
-                          :model (or plan-model (+tasks--interview-model task)))))))
+                          :model (or plan-model (+tasks--interview-model task))
+                          :on-session (+tasks--session-recorder buffer branch))))))
 
 (defun +tasks/accept ()
   "Set the one-line acceptance criterion of a task."
@@ -423,6 +447,17 @@ Nothing changes until the repo review lets pi start."
     (with-current-buffer buffer
       (goto-char pos)
       (org-entry-put nil "ACCEPT" (read-string "ACCEPT: " (org-entry-get nil "ACCEPT")))
+      (save-buffer))))
+
+(defun +tasks/agent ()
+  "Choose who works a task, among `+tasks-agents'; kept in :AGENT: and read when its session starts."
+  (interactive)
+  (pcase-let ((`(,buffer . ,pos) (+tasks--chosen-task
+                                  (seq-uniq (append +tasks-start-states +tasks-in-flight-states)))))
+    (with-current-buffer buffer
+      (goto-char pos)
+      (org-entry-put nil "AGENT" (completing-read "Agent: " (mapcar #'car +tasks-agents) nil t
+                                                  nil nil (org-entry-get nil "AGENT")))
       (save-buffer))))
 
 (defun +tasks/sub-idea ()

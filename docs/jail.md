@@ -30,8 +30,8 @@ Only:
 
 - the project;
 - the temp dirs;
-- `~/.pi/agent/sessions`, hax's state and cache, Hermes' jail profile
-  (`~/.hermes/profiles/jail`);
+- `~/.pi/agent/sessions`, hax's state and cache, Hermes' jail profiles
+  (`~/.hermes/profiles/jail` and `jail-local`);
 - `~/.cache/agent-jail`, where jailed runs keep their own uv cache and
   gitlibs.
 
@@ -54,6 +54,7 @@ write them:
 | `.pi/`, `.agents/`, `.cursor/` | inputs agents load |
 | any `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `.hermes.md`, `HERMES.md`, `.cursorrules` | context files agents load |
 | `.dir-locals.el` | Emacs evaluates it |
+| `tasks.org`, `tasks.org_archive` | the record of what you decided: states, `:ACCEPT:`, which branch and agent. Agents read it, Emacs alone writes it |
 | `.worktrees/` | other tasks' worktrees, when the agent runs in the main checkout |
 
 Names match in any case, since macOS disks ignore it. Under the temp dirs

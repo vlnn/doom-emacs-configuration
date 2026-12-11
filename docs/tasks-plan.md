@@ -42,7 +42,8 @@ Leave "## Open" bare when nothing is unresolved. Then say "PLAN.md written; wait
 
 A nested task also gets a `PART OF: <parents>` line after the first. The
 shape comes from `+tasks--plan-format`, the same constant the checks below
-read.
+read. For a task on [Hermes](tasks-reference.md#agents) only the first line
+differs: `Load your grilling skill and interview me about: <heading>`.
 
 ## The interview
 

@@ -1,9 +1,10 @@
 # Hermes: a second agent, over ACP
 
-Status: step 1 is in `modules/` (`SPC 6`, the jail profile, the guards);
-everything after it is design, and the questions at the end are open. Facts
-checked 2026-12-11 against Hermes' docs and agent-shell 1.0.2 (`43bb57a`).
-Nothing here has run on a Mac yet: see "To check on the Mac".
+Status: steps 1 to 3 are in `modules/` (`SPC 6`, the jail profiles, the
+guards, Hermes as a task's agent, the session kept on the task); the rest is
+design. Facts checked 2026-12-11 against Hermes' docs and agent-shell 1.0.2
+(`43bb57a`). Nothing here has run on a Mac, or against a real agent-shell or
+Hermes: the code is tested against stand-ins. See "To check on the Mac".
 
 This file is not called `hermes.md`: Hermes loads a file of that name as
 context, so the guards below treat the name as an agent input.
@@ -90,23 +91,36 @@ the trust review, denied to jailed writes by name (any case) and count as
 agent guards at `r`/`R`/`d`. They apply to pi and hax runs too: whoever
 writes them, Hermes reads them.
 
-### 4. Hermes as the tasks agent
+### 4. Hermes as a task's agent (done)
 
-A second `+tasks-agent` plist, chosen per task; what each key becomes:
+`+tasks-agents` names the agents; a task picks one with `:AGENT:`
+(`SPC 5 A`), and a task that names none gets pi. Every call the flow makes
+goes to the task's own agent. What each key is:
 
-| key | pi today | Hermes |
+| key | pi | Hermes |
 |---|---|---|
 | `:launch` | pilish session named after the branch | agent-shell at the worktree; one shell per directory, so the worktree is the session name |
-| `:send` / `:prefill` | pilish input, `pilish-send` | `agent-shell-insert` with / without `:submit` |
-| `:input-buffer` | pilish's input buffer | none: the prompt is in the shell buffer; `p` (replace the draft) needs its own seam key |
-| `:stop` / `:live-p` | process tree, chat and input buffers | the shell buffer and its client process |
+| `:send` | pilish input, `pilish-send` | `agent-shell-prompt-queue`: sent now, or queued while the agent is busy |
+| `:prefill` | pilish's input when empty, else the kill ring | `agent-shell-insert`, appended to whatever the input holds |
+| `:input-buffer` | pilish's input buffer | none, so `p` cannot clear the input first |
+| `:stop` / `:live-p` | process tree, chat and input buffers | the shell buffer; killing it shuts the agent's process group down |
 | `:jail` | `+ai--jailed` | the same |
-| `:models`, `:check-model` | `+ai-pi-model-args` | a profile per model (question 3) |
+| `:models`, `:check-model` | `+ai-pi-model-args` | `+ai-hermes-model-profiles`: a profile per model |
+| `:interview-opening` | none: `/skill:grilling <heading>` | `Load your grilling skill and interview me about: <heading>` |
+| `:own-skills` | none: the skill is copied into the worktree | set: Hermes reads skills from its profile, `M-x +ai/hermes-install-skill` puts it there |
 
-The interview draft starts with `/skill:grilling`, which is pi's syntax; the
-first line has to come from the agent. Hermes reads skills from its profile,
-so the grilling skill is installed into `jail` once rather than copied into
-each worktree, and `+tasks--ensure-skill` becomes pi's business.
+A profile holds its model, so `:MODEL: claude` runs as `jail` and
+`:MODEL: local` as `jail-local`, the latter on the loopback-only jail
+network. The shell remembers its profile and network, so a restart of the
+shell starts the same way. Approving a plan whose two models differ stops the
+shell and starts one as the other profile, as a new conversation.
+
+### 4b. The session on the task (done)
+
+An ACP session has an id. When a task's shell has one, Emacs writes it to
+`:SESSION:` on the heading; `c` with no shell running asks agent-shell to
+reopen that session. `x` drops the property with the branch. pi has no ids:
+pilish finds its session by the branch name.
 
 ### 5. Autopilot on events
 
@@ -119,10 +133,11 @@ no watches. The loop, the tries and the Board prefixes stay as designed.
 ## Order of work
 
 1. `SPC 6`, the profile, the guards. Done; `bin/jail-check` on the Mac next.
-2. The seam: `:interview-prefix` and a draft-replacing key in `+tasks-agent`,
-   pi's plist filled as today. No behaviour change.
-3. Hermes' plist; `:AGENT:` on a task picks it, `pi` when absent.
-4. Autopilot's settle and stall on agent events, for Hermes first; pi keeps
+2. The seam: an agent per task, its own interview opening and skills. Done.
+3. Hermes' plist, a profile per model, the session id on the task. Done.
+4. The Board and Projects rows show the session's state (working, asks,
+   your turn) from agent-shell's events. Next.
+5. Autopilot's settle and stall on those events, for Hermes first; pi keeps
    its keys until `settled.ts` exists or pi goes.
 
 ## To check on the Mac
@@ -137,16 +152,24 @@ no watches. The loop, the tries and the Board prefixes stay as designed.
   denials: they hold your bot tokens, and every jailed run can read them
   today, pi and the tests included.
 - That agent-shell's permission prompts appear for a dangerous command, and
-  which session mode is bearable inside the jail.
+  that `accept_edits` is bearable inside the jail.
+- `jail-local`: Hermes pointed at `http://127.0.0.1:8080/v1` starts with the
+  loopback-only network, which allows no name lookups.
+- The skill: that Hermes finds `skills/grilling/SKILL.md` in a profile, and
+  that the opening line makes it load it.
+- The session: that `init-session` fires with the id in the shell's state for
+  new and reopened sessions, and that reopening by id works after a restart
+  of Emacs.
+
+## Decisions
+
+- Q: Does Hermes replace pi in the flow, or sit beside it per task? → A: Beside it; `:AGENT:` picks, pi when absent.
+- Q: Which session mode inside the jail? → A: `accept_edits`; dangerous commands still ask.
+- Q: Models: a profile per model, or one profile and the model set over ACP? → A: A profile per model, `jail` and `jail-local`.
+- Q: Who writes `tasks.org`? → A: Emacs alone; the jail denies it to every agent.
 
 ## Open
 
-- Q1: Does Hermes replace pi in the flow, or sit beside it per task?
-- Q2: Which session mode inside the jail: ask for every edit, `accept_edits`,
-  or `dont_ask`?
-- Q3: Models: one jail profile per model (`jail` on Claude, `jail-local` on
-  llama-server with the loopback-only network), or one profile and the model
-  set over ACP per session?
 - Q4: The task flow itself: keep the nine keywords and enforce them
   (`autopilot.md`), or keep IDEA/TODO/ACTIVE/WAIT/DONE/DROPPED and read the
   stage from facts (branch, `PLAN.md`, last tested commit)?
