@@ -30,8 +30,8 @@ Only:
 
 - the project;
 - the temp dirs;
-- `~/.pi/agent/sessions`, hax's state and cache, Hermes' jail profile
-  (`~/.hermes/profiles/jail`);
+- `~/.pi/agent/sessions`, hax's state and cache, Hermes' jail profiles
+  (`~/.hermes/profiles/jail` and `jail-local`);
 - `~/.cache/agent-jail`, where jailed runs keep their own uv cache and
   gitlibs.
 

@@ -12,6 +12,7 @@
     ("c" "continue: worktree, pi session" +tasks/resume)
     ("p" "plan: put the interview in pi's input" +tasks/interview)
     ("a" "set ACCEPT" +tasks/accept)
+    ("A" "set AGENT: who works the task" +tasks/agent)
     ("w" "wait: park with a reason" +tasks/wait)]
    ["Work"
     ("r" "review diff" +tasks/review)

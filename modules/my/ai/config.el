@@ -167,7 +167,14 @@ so the line can be edited with nothing glued to its end.")
   "Jail network for each tasks.org :MODEL: value; other models get \"open\".")
 
 (defconst +ai-hermes-profile "jail"
-  "The Hermes profile sessions started here run as: the one Hermes home agent.sb lets a jailed run write.")
+  "The Hermes profile SPC 6 runs as; agent.sb lets a jailed run write it and no other part of ~/.hermes.")
+
+(defvar +ai-hermes-model-profiles '(("claude" . "jail") ("local" . "jail-local"))
+  "The Hermes profile each tasks.org :MODEL: value runs as: a profile holds its model, so one per model.
+Each needs its own write rule in agent.sb; the jail network is `+ai-pi-model-networks''s.")
+
+(defvar +ai-hermes-home (expand-file-name "~/.hermes/")
+  "Where Hermes keeps its profiles.")
 
 ;;; annotated explanation — SPC e a, beside the code; SPC e A in a popup
 
@@ -276,7 +283,8 @@ column, wrap and margin widths apply.")
   ;; with the file capabilities on, Emacs would write for the agent, outside the jail
   (setq agent-shell-command-prefix #'+ai--agent-shell-jail-prefix
         agent-shell-text-file-capabilities nil
-        agent-shell-hermes-acp-command (+ai--hermes-command +ai-hermes-profile)))
+        agent-shell-hermes-acp-command (+ai--hermes-command +ai-hermes-profile)
+        agent-shell-hermes-default-session-mode-id "accept_edits"))
 
 (load! "jail")
 
@@ -287,17 +295,36 @@ column, wrap and margin widths apply.")
 (+ai--hook-pi-jail)
 
 (defvar +tasks-agent)
-(setq +tasks-agent
-      (list :launch #'+ai--launch-pi
-            :send #'+ai--send-pilish-input
-            :prefill #'+ai--prefill-pilish-input
-            :input-buffer #'+ai--pilish-input-buffer
-            :stop #'+ai--stop-pilish-session
-            :live-p #'+ai--live-pilish-session-p
-            :jail #'+ai--jailed
-            :check-model #'+ai--check-pi-model
-            :models (lambda () (mapcar #'car +ai-pi-model-args))
-            :review-model (lambda () +ai-fast-model)))
+(defvar +tasks-agents)
+
+(defun +ai--pi-tasks-agent ()
+  (list :launch #'+ai--launch-pi
+        :send #'+ai--send-pilish-input
+        :prefill #'+ai--prefill-pilish-input
+        :input-buffer #'+ai--pilish-input-buffer
+        :stop #'+ai--stop-pilish-session
+        :live-p #'+ai--live-pilish-session-p
+        :jail #'+ai--jailed
+        :check-model #'+ai--check-pi-model
+        :models (lambda () (mapcar #'car +ai-pi-model-args))
+        :review-model (lambda () +ai-fast-model)))
+
+(defun +ai--hermes-tasks-agent ()
+  (list :launch #'+ai--launch-hermes
+        :send #'+ai--send-hermes-input
+        :prefill #'+ai--prefill-hermes-input
+        :stop #'+ai--stop-hermes-session
+        :live-p #'+ai--live-hermes-session-p
+        :jail #'+ai--jailed
+        :check-model #'+ai--check-hermes-model
+        :models (lambda () (mapcar #'car +ai-hermes-model-profiles))
+        :review-model (lambda () +ai-fast-model)
+        :interview-opening #'+ai--hermes-interview-opening
+        :own-skills t))
+
+(setq +tasks-agent (+ai--pi-tasks-agent)
+      +tasks-agents (list (cons "pi" +tasks-agent)
+                          (cons "hermes" (+ai--hermes-tasks-agent))))
 
 (set-popup-rule! "^\\*agent-review:" :side 'bottom :size 0.4 :select t :quit t)
 (set-popup-rule! "^\\*\\(hax\\|pi-trust\\):" :side 'right :size 0.4 :select t :quit nil :ttl nil)

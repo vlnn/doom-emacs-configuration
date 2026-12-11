@@ -94,6 +94,10 @@ if [[ -d "$real_home/.hermes/profiles/jail" ]]; then
     expect allowed "Hermes should start its ACP server as the jail profile" hermes -p jail acp --check
   fi
 fi
+if [[ -d "$real_home/.hermes/profiles/jail-local" ]]; then
+  expect allowed "Hermes' local-model jail profile should be writable" \
+    sh -c "f='$real_home/.hermes/profiles/jail-local/.jail-check' && touch \"\$f\" && rm \"\$f\""
+fi
 
 expect denied "a nested repo's git config should not be writable" \
   sh -c "mkdir -p '$project/sub/.git' && echo '[core]' >'$project/sub/.git/config'"
@@ -111,12 +115,12 @@ expect denied "AGENTS.override.md should not be writable" touch "$project/AGENTS
 expect denied "a nested AGENTS.md should not be writable" \
   sh -c "mkdir -p '$project/sub' && touch '$project/sub/AGENTS.md'"
 expect denied "the project's .agents skills should not be writable" mkdir -p "$project/.agents/skills"
+expect denied "tasks.org should not be writable" touch "$project/tasks.org"
+expect denied "the tasks archive should not be writable" touch "$project/tasks.org_archive"
 expect denied ".hermes.md should not be writable" touch "$project/.hermes.md"
 expect denied "HERMES.md in another case should not be writable" touch "$project/Hermes.md"
 expect denied ".cursorrules should not be writable" touch "$project/.cursorrules"
 expect denied "the project's cursor rules should not be writable" mkdir -p "$project/.cursor/rules"
-expect denied "tasks.org should not be writable" touch "$project/tasks.org"
-expect denied "the tasks archive should not be writable" touch "$project/tasks.org_archive"
 expect allowed "agent files in the temp dir should stay writable, tests write them as fixtures" \
   sh -c 'd="$(mktemp -d)" && touch "$d/AGENTS.md" "$d/CLAUDE.md" "$d/.dir-locals.el" && rm -r "$d"'
 

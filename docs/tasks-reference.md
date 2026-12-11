@@ -82,8 +82,8 @@ Throws the agent's work away and undoes `s`:
   ```
 
 - returns the heading to the state it was started from (by its own state
-  log, else TODO), dropping `:BRANCH:` and `:REASON:`, keeping `:ACCEPT:` and
-  `:MODEL:`.
+  log, else TODO), dropping `:BRANCH:`, `:REASON:` and `:SESSION:`, keeping
+  `:ACCEPT:`, `:MODEL:` and `:AGENT:`.
 
 It refuses a branch main already contains: that is `d`'s job.
 
@@ -107,23 +107,59 @@ A sub-heading with a TODO keyword is a part of its parent:
   (`org-enforce-todo-dependencies`, buffer-local). `:NOBLOCKING: t` on a
   heading opts out. A parent becomes startable once its parts are closed.
 
+## Agents
+
+A task is worked by pi unless it says otherwise. `SPC 5 A` on the task picks
+among the agents the `ai` module provides and keeps the choice in `:AGENT:`:
+
+```org
+** IDEA Tape loader
+:PROPERTIES:
+:AGENT:    hermes
+:END:
+```
+
+Set it before `s`. The flow is the same keys; what differs:
+
+| | pi | Hermes |
+|---|---|---|
+| session | pilish, named after the branch | an [agent-shell](coding-agents.md#hermes) at the worktree |
+| the interview opens with | `/skill:grilling <heading>` | `Load your grilling skill and interview me about: <heading>` |
+| the skill lives | in the worktree; `s` and `c` offer to copy it in | in Hermes' jail profiles; `M-x +ai/hermes-install-skill` once |
+| a draft for an input that has text | goes to the kill ring | is appended to it |
+| `p` | replaces what the input held | appends, since the input cannot be cleared from outside |
+| a line sent while the agent is busy | queued by pilish | queued by agent-shell |
+| `:MODEL:` picks | pi's flags | a Hermes profile: `claude` is `jail`, `local` is `jail-local` |
+| after an Emacs restart, `c` | finds the session by its name | reopens the conversation `:SESSION:` names |
+
+`:SESSION:` is written by Emacs once the shell has a session. Delete the
+property to make `c` start a new conversation. `x` drops it with the branch.
+
+An `:AGENT:` nobody provides stops the command and lists the names there are.
+Changing it on a started task does not end the other agent's session: `x` and
+`s`, or end that session yourself.
+
 ## Models
 
 `:MODEL:` runs the work, `:PLAN_MODEL:` the interview (absent, it is
-`:MODEL:`). Their values map to pi flags through `+ai-pi-model-args` and to a
-jail network through `+ai-pi-model-networks`:
+`:MODEL:`). Their values map to pi flags through `+ai-pi-model-args`, to a
+Hermes profile through `+ai-hermes-model-profiles`, and to a jail network
+through `+ai-pi-model-networks`:
 
-| value | pi runs with | network in the jail |
-|---|---|---|
-| `local` | `--model qwopus-coder` | llama-server's port on loopback only |
-| `claude` | `--provider anthropic --model claude-sonnet-4-6` | open |
+| value | pi runs with | Hermes runs as | network in the jail |
+|---|---|---|---|
+| `local` | `--model qwopus-coder` | `jail-local` | llama-server's port on loopback only |
+| `claude` | `--provider anthropic --model claude-sonnet-4-6` | `jail` | open |
 
-To add one:
+To add one for pi:
 
 ```elisp
 (add-to-list '+ai-pi-model-args '("local-think" "--model" "qwopus-reason"))
 (add-to-list '+ai-pi-model-networks '("local-think" . "local"))
 ```
+
+For Hermes a model is a profile, and a profile needs its own write rule in
+`agent.sb`, so adding one is an edit to both.
 
 The flags apply when a task's session starts. A value missing from the list
 stops `s` and `c` before the review, rather than starting pi on its default

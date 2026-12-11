@@ -42,9 +42,16 @@
                "\n\n"))
 
 ;;;###autoload
-(defun +tasks--interview-prompt (heading &optional accept parents)
-  "What s puts in pi's input: the grilling skill on HEADING, then the plan to write when done."
-  (concat (format "/skill:grilling %s" heading)
+(defun +tasks--interview-opening (task heading)
+  "How the interview on HEADING opens for TASK's agent: its own way, else pi's skill command."
+  (or (+tasks--task-agent-call task :interview-opening heading)
+      (format "/skill:grilling %s" heading)))
+
+;;;###autoload
+(defun +tasks--interview-prompt (heading &optional accept parents opening)
+  "What s puts in the agent's input: the grilling skill on HEADING, then the plan to write when done.
+OPENING replaces the first line for an agent that does not read pi's /skill: command."
+  (concat (or opening (format "/skill:grilling %s" heading))
           (if parents (format "\n\nPART OF: %s" parents) "")
           (if accept (format "\n\nACCEPT: %s" accept) "")
           (format "\n\nWhen the frontier is empty, write %s at the repo root:\n\n%s\n\n"
@@ -54,7 +61,8 @@
 
 ;;;###autoload
 (defun +tasks--interview-of (task)
-  (+tasks--interview-prompt (plist-get task :heading) (plist-get task :accept) (plist-get task :parents)))
+  (+tasks--interview-prompt (plist-get task :heading) (plist-get task :accept) (plist-get task :parents)
+                            (+tasks--interview-opening task (plist-get task :heading))))
 
 ;;;###autoload
 (defun +tasks--resume-draft (task plan-text worktree session &optional force)
@@ -63,14 +71,14 @@ FORCE drafts it for a running session too."
   (when (and (equal (plist-get task :state) "PLAN")
              (null plan-text)
              (or force
-                 (not (+tasks--agent-call :live-p worktree session))))
+                 (not (+tasks--task-agent-call task :live-p worktree session))))
     (+tasks--interview-of task)))
 
 ;;;###autoload
 (defun +tasks--clear-session-input (task)
   "Empty TASK's pi input, keeping what it held on the kill ring."
   (let ((default-directory (+tasks--task-worktree-of task)))
-    (when-let* ((input (+tasks--agent-call :input-buffer (plist-get task :branch)))
+    (when-let* ((input (+tasks--task-agent-call task :input-buffer (plist-get task :branch)))
                 ((buffer-live-p input)))
       (with-current-buffer input
         (unless (string-blank-p (buffer-string))
@@ -152,6 +160,12 @@ change that passes, tick it. Finish with a summary of the diff and how
        (not (file-directory-p (expand-file-name +tasks--skill-dir worktree)))))
 
 ;;;###autoload
+(defun +tasks--ensure-skill-for (task root worktree)
+  "Offer WORKTREE the grilling skill, unless TASK's agent keeps its skills outside the project."
+  (unless (plist-get (+tasks--agent-of task) :own-skills)
+    (+tasks--ensure-skill root worktree)))
+
+;;;###autoload
 (defun +tasks--ensure-skill (root worktree)
   "Offer to copy the grilling skill into WORKTREE when it has none; /skill:grilling resolves there.
 A worktree cut before the skill reached ROOT, or a project that never had it, both get the offer."
@@ -227,18 +241,18 @@ A worktree cut before the skill reached ROOT, or a project that never had it, bo
   (if (+tasks--plan-approved-p plan-text) (+tasks--work-model task) (+tasks--interview-model task)))
 
 ;;;###autoload
-(defun +tasks--model-names ()
-  (+tasks--agent-call :models))
+(defun +tasks--model-names (task)
+  (+tasks--task-agent-call task :models))
 
 ;;;###autoload
-(defun +tasks--read-plan-model ()
-  (completing-read "Model for the interview: " (+tasks--model-names) nil t))
+(defun +tasks--read-plan-model (task)
+  (completing-read "Model for the interview: " (+tasks--model-names task) nil t))
 
 ;;;###autoload
-(defun +tasks--check-models (&rest models)
-  "Refuse a model `+ai-pi-model-args' has no flags for, before any review or worktree."
+(defun +tasks--check-models (task &rest models)
+  "Refuse a model TASK's agent cannot run, before any review or worktree."
   (dolist (model models)
-    (+tasks--agent-call :check-model model)))
+    (+tasks--task-agent-call task :check-model model)))
 
 ;;; approving
 
@@ -272,19 +286,21 @@ A worktree cut before the skill reached ROOT, or a project that never had it, bo
 (defun +tasks--send-to-session (task line)
   "Send LINE to TASK's pi session, run from its worktree so pilish finds the right one."
   (let ((default-directory (+tasks--task-worktree-of task)))
-    (unless (+tasks--agent-call :send line (plist-get task :branch))
-      (message "No pi session took this; resume the task and send it yourself: %s" line))))
+    (unless (+tasks--task-agent-call task :send line (plist-get task :branch))
+      (message "No agent session took this; resume the task and send it yourself: %s" line))))
 
 ;;;###autoload
 (defun +tasks--prefill-session (task draft)
   (let ((default-directory (+tasks--task-worktree-of task)))
-    (+tasks--agent-call :prefill draft (plist-get task :branch))))
+    (+tasks--task-agent-call task :prefill draft (plist-get task :branch))))
 
 ;;;###autoload
 (defun +tasks--restart-on-work-model (task worktree)
   "Trade the interview's session for one on the work model, which sends the go line once it is up."
-  (+tasks--agent-call :stop worktree (plist-get task :branch))
+  (+tasks--task-agent-call task :stop worktree (plist-get task :branch))
   (+tasks--hand-off worktree
+                    :task (+tasks--without-session task)
+                    :on-session (+tasks--session-recorder (plist-get task :buffer) (plist-get task :branch))
                     :review-root (+tasks--task-root task)
                     :draft +tasks--plan-go-line
                     :send t

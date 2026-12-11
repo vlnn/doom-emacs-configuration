@@ -1623,8 +1623,8 @@
       (should (equal (list shell-file-name shell-command-switch "just test")
                      (+tasks--test-argv "/r/" "just test"))))
     (ert-info ("without an agent, any model name should pass and none be offered")
-      (should-not (+tasks--check-models "whatever"))
-      (should-not (+tasks--model-names)))))
+      (should-not (+tasks--check-models nil "whatever"))
+      (should-not (+tasks--model-names nil)))))
 
 (ert-deftest +tasks-agent/ai-module-fills-every-key ()
   (ert-info ("the ai module should provide a function for every key tasks calls")

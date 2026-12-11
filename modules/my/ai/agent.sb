@@ -23,6 +23,7 @@
   (subpath (home "/.pi/agent/auth.json.lock"))
   (subpath (home "/.pi/agent/trust.json.lock"))
   (subpath (home "/.hermes/profiles/jail"))
+  (subpath (home "/.hermes/profiles/jail-local"))
   (subpath (home "/.local/state/hax"))
   (subpath (home "/.cache/hax"))
   (subpath (home "/.cache/agent-jail"))
@@ -46,8 +47,8 @@
   (regex #"/[Cc][Ll][Aa][Uu][Dd][Ee]\.[Mm][Dd]$")
   (regex #"/\.?[Hh][Ee][Rr][Mm][Ee][Ss]\.[Mm][Dd]$")
   (regex #"/\.[Cc][Uu][Rr][Ss][Oo][Rr][Rr][Uu][Ll][Ee][Ss]$")
-  (regex #"/\.[Dd][Ii][Rr]-[Ll][Oo][Cc][Aa][Ll][Ss](-2)?\.[Ee][Ll]$"))
   (regex #"/[Tt][Aa][Ss][Kk][Ss]\.[Oo][Rr][Gg](_[Aa][Rr][Cc][Hh][Ii][Vv][Ee])?$")
+  (regex #"/\.[Dd][Ii][Rr]-[Ll][Oo][Cc][Aa][Ll][Ss](-2)?\.[Ee][Ll]$"))
 
 ;; scratch repos and fixtures tests create in temp, and gitlibs checkouts, are never opened as yours
 (allow file-write*
