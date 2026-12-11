@@ -2,7 +2,9 @@
 
 A realistic end-to-end run of the agent task flow (`tasks` module + pilish +
 `trust.el` + the agent jail) where the repo being worked on is this `$DOOMDIR`. The bug is a
-real one in `+tasks/start`, found by using the flow.
+real one in `+tasks/start`, found by using the flow. The reference for each
+piece: [tasks.md](tasks.md), [tasks-plan.md](tasks-plan.md),
+[coding-agents.md](coding-agents.md), [jail.md](jail.md).
 
 > The fix this run produces has since landed: `* Active` may carry tags,
 > statistics cookies or a priority, and a `tasks.org` without one stops
@@ -17,10 +19,10 @@ real one in `+tasks/start`, found by using the flow.
 | `TODO` | you | a leaf you mean to start next; `SPC m t` |
 | `PLAN` | `+tasks/start` | `SPC 5 s` on a leaf: repo review if due, branch in its own worktree, `:BRANCH:`, `:ACCEPT:`, `:MODEL:`, refile its tree to `* Active`, jailed pi session there named after the branch, the grilling interview in its input. The Board says `plan?` until pi writes `PLAN.md`, then `approve!` |
 | `RED` | `+tasks/approve-plan` | `SPC 5 n` on the PLAN task: `y` dates `PLAN.md` with `Approved:`, moves to RED and tells pi to start on the first test (`n` prefills a refusal, `e` opens the plan to edit) |
-| `RED` / `GREEN` | `+tasks/test`, Emacs | `SPC 5 t`, or Emacs when pi settles with `## Done` in `PLAN.md`: the worktree's tests in the jail; the verdict lands when the compilation finishes. A RED after Done goes back to pi, `:TRY:` up to `TRIES_TOTAL`. `SPC 5 d` also leaves RED when its test run fails |
-| `REVIEW` | `+tasks/review`, `+tasks/ai-review`, Emacs after GREEN | `SPC 5 r` / `SPC 5 R`, or both on a GREEN; a notification, the modeline lighter and `*tasks-log*` say so. `SPC 5 n` opens the diff and a commit prefilled from the plan; listed in `SPC o A r` ("Needs my review") |
-| `WAIT` | `+tasks/wait`, `+tasks/done`, Emacs, you | `SPC 5 w` asks why; `SPC 5 d` parks a task whose merge it cannot finish, the obstacle as the reason; Emacs parks one whose pi asks a question, stalls, or runs out of tries; `SPC m t` by hand asks why. `SPC 5 n` on it goes back to RED (PLAN while the plan is not approved) and resumes pi; `SPC 5 M` first flips its model |
-| `DONE` | `+tasks/done` | `SPC 5 d`: refuses while `PLAN.md` has open items (`C-u` overrides), guard check, jailed tests in the worktree, merge `--no-ff`, remove worktree and branch, DONE |
+| `RED` / `GREEN` | `+tasks/test` | `SPC 5 t`: the worktree's tests in the jail; the verdict lands when the compilation finishes. `SPC 5 d` also leaves RED when its test run fails |
+| `REVIEW` | `+tasks/review`, `+tasks/ai-review` | `SPC 5 r` / `SPC 5 R`, or `SPC 5 n` on a GREEN task; listed in `SPC o A r` ("Needs my review") |
+| `WAIT` | `+tasks/wait`, `+tasks/done`, you | `SPC 5 w` asks why; `SPC 5 d` parks a task whose merge it cannot finish, the obstacle as the reason; `SPC m t` by hand asks why. `SPC 5 n` on it goes back to RED (PLAN while the plan is not approved) and resumes pi |
+| `DONE` | `+tasks/done` | `SPC 5 d`: refuses while `PLAN.md` has open items (`C-u` overrides), guard check, jailed tests in the worktree, merge `--no-ff`, end the pi session, remove worktree and branch, DONE |
 | `DROPPED` | you, on abandon | `SPC m t`; asks for a note (`@`) |
 | back to `TODO`/`IDEA` | `+tasks/abort` | `SPC 5 x`: end the pi session and its processes, remove the worktree, delete the branch (tip kept at `refs/aborted/…`), heading back to where `s` found it |
 
@@ -254,7 +256,7 @@ any buffer of its worktree):
 - `SPC 5 R`: a fresh local-model review of that diff against `ACCEPT` in
   `*tasks-review:feat/…*`, the guard note on top; it has not seen the pi
   conversation.
-- A dense hunk: select it, `SPC o l E` for line-by-line notes.
+- A dense hunk: select it, `SPC e a` for line-by-line notes.
 - The agent could not commit: stage and commit in magit, in the worktree
   (gptel-magit drafts the message from the staged diff).
 
@@ -267,11 +269,9 @@ any buffer of its worktree):
 2. asks before merging, since the diff touches agent guards;
 3. runs `bin/test` in the worktree, in the jail, and stops on failure;
 4. merges `--no-ff` into `main` as `Merge feat/start-drops-…: Start drops…`;
-5. removes the worktree and deletes the branch (asks about `origin/…` if it
-   exists);
+5. ends the task's pi session, removes the worktree and deletes the branch
+   (asks about `origin/…` if it exists);
 6. marks the task `DONE`, logging `CLOSED`, and refreshes the `branches` block.
-
-Quit the task's pi session afterwards; its worktree is gone.
 
 Nothing is pushed: `git push` from magit when you are happy. A row reading
 `DONE! delete branch` is a branch left over from a task finished by hand.

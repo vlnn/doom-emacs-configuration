@@ -6,8 +6,8 @@ below. This document is the design: the PLAN stage produces a decision
 rather than a label. The agent interviews you about the task (the grilling
 loop), writes `PLAN.md`, and waits; you approve from `tasks.org` or the
 Board; only then does it write code. The same interview is how the agent
-settles any decision later on, instead of guessing. README › Tasks › The
-plan is the user-facing summary; `docs/flow-walkthrough.md` § 3 shows a
+settles any decision later on, instead of guessing. [tasks-plan.md](tasks-plan.md)
+is the user-facing summary; `docs/flow-walkthrough.md` § 3 shows a
 round.
 
 What landed differs from the text below in three small ways:
