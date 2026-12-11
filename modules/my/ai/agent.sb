@@ -38,7 +38,8 @@
 
 ;; outside the temp dirs, in any case: any repo's git dir (git runs its config and hooks for you),
 ;; the context files pi and Hermes load (AGENTS.md, AGENTS.override.md, CLAUDE.md, .hermes.md, HERMES.md,
-;; .cursorrules) and dir-locals Emacs evaluates
+;; .cursorrules), dir-locals Emacs evaluates, and tasks.org with its archive: what you decided, for agents
+;; to read and Emacs alone to write
 (deny file-write*
   (regex #"/\.[Gg][Ii][Tt](/|$)")
   (regex #"/[Aa][Gg][Ee][Nn][Tt][Ss](\.[Oo][Vv][Ee][Rr][Rr][Ii][Dd][Ee])?\.[Mm][Dd]$")
@@ -46,6 +47,7 @@
   (regex #"/\.?[Hh][Ee][Rr][Mm][Ee][Ss]\.[Mm][Dd]$")
   (regex #"/\.[Cc][Uu][Rr][Ss][Oo][Rr][Rr][Uu][Ll][Ee][Ss]$")
   (regex #"/\.[Dd][Ii][Rr]-[Ll][Oo][Cc][Aa][Ll][Ss](-2)?\.[Ee][Ll]$"))
+  (regex #"/[Tt][Aa][Ss][Kk][Ss]\.[Oo][Rr][Gg](_[Aa][Rr][Cc][Hh][Ii][Vv][Ee])?$")
 
 ;; scratch repos and fixtures tests create in temp, and gitlibs checkouts, are never opened as yours
 (allow file-write*

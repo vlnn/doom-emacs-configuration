@@ -4,7 +4,8 @@ Each repo in the agent flow keeps a `tasks.org` at its root. A started task
 gets its own branch, its own git worktree and its own jailed pi session; the
 main checkout stays on main. For `$DOOMDIR` that is the config Emacs loads,
 so a restart mid-task never loads the agent's code. One menu, `SPC 5`, moves
-tasks along.
+tasks along. Agents can read `tasks.org`; only Emacs writes it, and
+[the jail](jail.md#what-stays-read-only-inside-the-project) holds them to that.
 
 Related: [the commands in detail](tasks-reference.md),
 [the plan](tasks-plan.md) (the interview and `PLAN.md`),

@@ -115,6 +115,8 @@ expect denied ".hermes.md should not be writable" touch "$project/.hermes.md"
 expect denied "HERMES.md in another case should not be writable" touch "$project/Hermes.md"
 expect denied ".cursorrules should not be writable" touch "$project/.cursorrules"
 expect denied "the project's cursor rules should not be writable" mkdir -p "$project/.cursor/rules"
+expect denied "tasks.org should not be writable" touch "$project/tasks.org"
+expect denied "the tasks archive should not be writable" touch "$project/tasks.org_archive"
 expect allowed "agent files in the temp dir should stay writable, tests write them as fixtures" \
   sh -c 'd="$(mktemp -d)" && touch "$d/AGENTS.md" "$d/CLAUDE.md" "$d/.dir-locals.el" && rm -r "$d"'
 
